@@ -1,0 +1,13 @@
+<%
+  const raw = String(typeof status !== 'undefined' && status != null ? status : '').trim();
+  const key = raw.toLowerCase();
+  let cls = 'booking-status--other';
+  if (key === 'ожидает') cls = 'booking-status--wait';
+  else if (key === 'подтверждена') cls = 'booking-status--ok';
+  else if (key === 'заселён') cls = 'booking-status--in';
+  else if (key === 'выселен') cls = 'booking-status--out';
+  else if (key === 'закрыта') cls = 'booking-status--closed';
+  else if (key === 'отменена') cls = 'booking-status--cancel';
+  else if (key === 'гость_не_явился') cls = 'booking-status--noshow';
+%>
+<span class="booking-status <%= cls %>"><%= raw || '—' %></span>

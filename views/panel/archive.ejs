@@ -1,0 +1,40 @@
+<%- include('./partials/shell-start') %>
+<h1>Архив</h1>
+<p class="muted">
+  В архив уходят закрытые брони, журнал и выполненное обслуживание старше 1 года,
+  а также гости без единого входа и без броней дольше года.
+  Логин и пароль в архив не записываются. У такого гостя пароль стирается, войти им больше нельзя.
+</p>
+<div class="table-wrap" style="margin:1rem 0">
+  <table>
+    <thead><tr><th>Что старше года</th><th>Сейчас к переносу</th></tr></thead>
+    <tbody>
+      <tr><td>Закрытые брони</td><td><%= preview.bookings %></td></tr>
+      <tr><td>Журнал аудита</td><td><%= preview.audit %></td></tr>
+      <tr><td>Выполненное обслуживание</td><td><%= preview.maintenance %></td></tr>
+      <tr><td>Гости без входа и без броней</td><td><%= preview.guests %></td></tr>
+    </tbody>
+  </table>
+</div>
+<form method="post" action="/panel/archive/run">
+  <button class="btn btn-gold" type="submit">Архивировать записи старше года</button>
+</form>
+
+<h2 style="font-size:1.5rem;margin-top:1.6rem">Уже в архиве</h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Когда</th><th>Откуда</th><th>Код</th><th>Почему</th></tr></thead>
+    <tbody>
+      <% rows.forEach(row => { %>
+        <tr class="<%= freshRowClass(row.archived_at) %>">
+          <td><%= row.archived_label %></td>
+          <td><%= row.source_table %></td>
+          <td><%= row.source_id %></td>
+          <td><%= row.reason %></td>
+        </tr>
+      <% }) %>
+      <% if (!rows.length) { %><tr><td colspan="4">Архив пуст: записей старше года пока нет</td></tr><% } %>
+    </tbody>
+  </table>
+</div>
+<%- include('./partials/shell-end') %>

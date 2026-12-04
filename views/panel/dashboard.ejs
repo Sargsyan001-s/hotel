@@ -1,0 +1,138 @@
+<%- include('./partials/shell-start') %>
+<h1>Панель</h1>
+<p class="muted"><%= user.role %> · <%= user.name %></p>
+<% if (typeof dbError !== 'undefined' && dbError) { %>
+  <div class="flash flash-error">Нужно выполнить database/server_logic.sql — <%= dbError %></div>
+<% } %>
+
+<% const isSys = user.role === 'Администратор системы'; %>
+<% const hotel = typeof isHotel !== 'undefined' && isHotel; %>
+<% const reception = typeof isReception !== 'undefined' && isReception; %>
+<% const maid = typeof isMaid !== 'undefined' && isMaid; %>
+
+<% if (isSys) { %>
+  <div class="stat-grid mt-1">
+    <div class="stat"><span>Пользователи и роли</span><strong><a href="/panel/users" style="color:inherit">открыть</a></strong></div>
+    <div class="stat"><span>Резервные копии</span><strong><a href="/panel/backups" style="color:inherit">открыть</a></strong></div>
+    <div class="stat"><span>Архив и очистка</span><strong><a href="/panel/archive" style="color:inherit">открыть</a></strong></div>
+    <div class="stat"><span>Журнал аудита</span><strong><a href="/panel/audit" style="color:inherit">открыть</a></strong></div>
+    <div class="stat"><span>Безопасность</span><strong><a href="/panel/security" style="color:inherit">открыть</a></strong></div>
+    <div class="stat"><span>БД и нагрузка</span><strong><a href="/panel/db-stats" style="color:inherit">открыть</a></strong></div>
+  </div>
+<% } else if (hotel) { %>
+  <p class="muted">Номерной фонд, занятость, упущенная выручка, тарифы и финансы.</p>
+  <div class="stat-grid mt-1">
+    <div class="stat"><span>Номеров в фонде</span><strong><%= stats.rooms %></strong></div>
+    <div class="stat"><span>Оплаты сегодня</span><strong class="stat-money"><%= Number(stats.paymentsToday || 0).toLocaleString('ru-RU') %>&nbsp;₽</strong></div>
+    <div class="stat"><span>Тарифы</span><strong><a href="/panel/tariffs" style="color:inherit">открыть</a></strong></div>
+    <div class="stat"><span>Промокоды</span><strong><a href="/panel/promos" style="color:inherit">открыть</a></strong></div>
+    <div class="stat"><span>Платежи</span><strong><a href="/panel/payments" style="color:inherit">открыть</a></strong></div>
+    <div class="stat"><span>Фин. отчёты</span><strong><a href="/panel/reports" style="color:inherit">открыть</a></strong></div>
+  </div>
+
+  <% if (typeof occupancy !== 'undefined' && occupancy) { %>
+    <h2 style="font-size:1.35rem;margin:1.5rem 0 0.75rem">Занятость и упущенная выручка</h2>
+    <p class="muted">Упущенная выручка за сутки = тариф свободных и выведенных из продажи номеров (то, что компания не зарабатывает сегодня).</p>
+    <div class="stat-grid">
+      <div class="stat"><span>Занято</span><strong><%= occupancy.occupied %></strong></div>
+      <div class="stat"><span>Свободно (доступен)</span><strong><%= occupancy.free %></strong></div>
+      <div class="stat"><span>Требует уборки</span><strong><%= occupancy.cleaning %></strong></div>
+      <div class="stat"><span>Блок / ремонт</span><strong><%= occupancy.offline %></strong></div>
+      <div class="stat"><span>Загрузка фонда</span><strong><%= occupancy.occupancyPct %>&nbsp;%</strong></div>
+      <div class="stat"><span>Теряем на свободных</span><strong class="stat-money"><%= Number(occupancy.lostFreeToday).toLocaleString('ru-RU') %>&nbsp;₽</strong></div>
+      <div class="stat"><span>Теряем на блоке/ремонте</span><strong class="stat-money"><%= Number(occupancy.lostOfflineToday).toLocaleString('ru-RU') %>&nbsp;₽</strong></div>
+      <div class="stat"><span>Всего упущено сегодня</span><strong class="stat-money"><%= Number(occupancy.lostTotalToday).toLocaleString('ru-RU') %>&nbsp;₽</strong></div>
+    </div>
+  <% } %>
+
+  <% if ((roomStatuses || []).length) { %>
+    <h2 style="font-size:1.35rem;margin:1.5rem 0 0.75rem">Состояние номерного фонда</h2>
+    <div class="stat-grid">
+      <% roomStatuses.forEach(s => { %>
+        <div class="stat"><span><%= s.status %></span><strong><%= s.n %></strong></div>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <% if ((vacantRooms || []).length) { %>
+    <h2 style="font-size:1.35rem;margin:1.5rem 0 0.75rem">Номера, которые сейчас не заняты</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Номер</th>
+            <th>Категория</th>
+            <th>Статус</th>
+            <th>Тариф / сутки</th>
+            <th>Потеря сегодня</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% vacantRooms.forEach(r => { %>
+            <tr>
+              <td><%= r.room_number %></td>
+              <td><%= r.category_name %></td>
+              <td><%- include('../partials/room-status', { status: r.status }) %></td>
+              <td><%= Number(r.day_rate).toLocaleString('ru-RU') %> ₽</td>
+              <td><%= Number(r.day_rate).toLocaleString('ru-RU') %> ₽</td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+<% } else if (reception) { %>
+  <p class="muted">Приём гостей, заезд/выезд, оплаты на стойке.</p>
+  <div class="stat-grid mt-1">
+    <div class="stat"><span>Активные брони</span><strong><%= stats.bookings %></strong></div>
+    <div class="stat"><span>Гости</span><strong><%= stats.guests %></strong></div>
+    <div class="stat"><span>Оплаты сегодня</span><strong class="stat-money"><%= Number(stats.paymentsToday || 0).toLocaleString('ru-RU') %>&nbsp;₽</strong></div>
+    <div class="stat"><span>Бронирования</span><strong><a href="/panel/bookings" style="color:inherit">открыть</a></strong></div>
+    <div class="stat"><span>Лист заездов</span><strong><a href="/panel/reports" style="color:inherit">открыть</a></strong></div>
+  </div>
+
+  <h2 style="font-size:1.6rem;margin:1.5rem 0 1rem">Текущие заезды</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Бронь</th>
+          <th>Гость</th>
+          <th>Номер</th>
+          <th>Заезд</th>
+          <th>Цена</th>
+          <th>Статус</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% recent.forEach(b => { %>
+          <tr class="<%= freshRowClass(b.created_at || b.check_in_date) %>">
+            <td><%= b.booking_number %></td>
+            <td><%= b.guest_name %></td>
+            <td><%= b.room_number %> · <%= b.category_name %></td>
+            <td><%= formatDate(b.check_in_date) %></td>
+            <td><%= Number(b.price).toLocaleString('ru-RU') %> ₽</td>
+            <td><%= b.status %></td>
+          </tr>
+        <% }) %>
+        <% if (!recent.length) { %><tr><td colspan="6">Нет активных броней</td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+<% } else if (maid) { %>
+  <p class="muted">Уборка номеров и склад расходников.</p>
+  <div class="stat-grid mt-1">
+    <div class="stat"><span>Открытые заявки</span><strong><%= stats.openMaint %></strong></div>
+    <div class="stat"><span>Обслуживание</span><strong><a href="/panel/maintenance" style="color:inherit">открыть</a></strong></div>
+    <div class="stat"><span>Склад</span><strong><a href="/panel/warehouse" style="color:inherit">открыть</a></strong></div>
+    <div class="stat"><span>Отчёт уборок</span><strong><a href="/panel/reports" style="color:inherit">открыть</a></strong></div>
+  </div>
+<% } else { %>
+  <div class="stat-grid mt-1">
+    <div class="stat"><span>Номера</span><strong><%= stats.rooms %></strong></div>
+    <div class="stat"><span>Активные брони</span><strong><%= stats.bookings %></strong></div>
+    <div class="stat"><span>Гости</span><strong><%= stats.guests %></strong></div>
+    <div class="stat"><span>Оплаты сегодня</span><strong class="stat-money"><%= Number(stats.paymentsToday || 0).toLocaleString('ru-RU') %>&nbsp;₽</strong></div>
+  </div>
+<% } %>
+<%- include('./partials/shell-end') %>

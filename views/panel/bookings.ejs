@@ -1,0 +1,84 @@
+<%- include('./partials/shell-start') %>
+<% const f = (typeof filters !== 'undefined' && filters) ? filters : { q: '', status: '', from: '', to: '', sort: 'created_desc' }; %>
+<h1>Бронирования</h1>
+<p class="muted">Заезд, выезд, отмена. Статус номера меняется сам: заезд → занят, выезд → требует уборки (задача горничной).</p>
+
+<form method="get" action="/panel/bookings" class="panel-filter" style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:end;margin:1rem 0">
+  <label>Поиск <input name="q" value="<%= f.q || '' %>" placeholder="ФИО, телефон, бронь, №"></label>
+  <label>Статус
+    <select name="status">
+      <option value="">Все</option>
+      <% ['ожидает','подтверждена','заселён','выселен','закрыта','отменена','гость_не_явился'].forEach(s => { %>
+        <option value="<%= s %>" <%= f.status === s ? 'selected' : '' %>><%= s %></option>
+      <% }) %>
+    </select>
+  </label>
+  <label>Заезд с <input type="text" class="date-ru" data-date-mode="filter" name="from" value="<%= formatDate(f.from) %>" placeholder="дд.мм.гггг"></label>
+  <label>по <input type="text" class="date-ru" data-date-mode="filter" name="to" value="<%= formatDate(f.to) %>" placeholder="дд.мм.гггг"></label>
+  <label>Сортировка
+    <select name="sort">
+      <option value="created_desc" <%= f.sort === 'created_desc' ? 'selected' : '' %>>Создано ↓</option>
+      <option value="check_in_desc" <%= f.sort === 'check_in_desc' ? 'selected' : '' %>>Заезд ↓</option>
+      <option value="check_in_asc" <%= f.sort === 'check_in_asc' ? 'selected' : '' %>>Заезд ↑</option>
+      <option value="check_out_desc" <%= f.sort === 'check_out_desc' ? 'selected' : '' %>>Выезд ↓</option>
+    </select>
+  </label>
+  <button class="btn btn-gold btn-sm" type="submit">Отобрать</button>
+  <% if (f.q || f.status || f.from || f.to || (f.sort && f.sort !== 'created_desc')) { %>
+    <a class="btn btn-sm" href="/panel/bookings">Сбросить</a>
+  <% } %>
+</form>
+
+<p class="muted" style="margin:0 0 0.75rem">Найдено: <%= bookings.length %></p>
+<%- include('../partials/fresh-legend') %>
+
+<div class="table-wrap mt-1">
+  <table>
+    <thead>
+      <tr>
+        <th>Бронь</th>
+        <th>Гость</th>
+        <th>Телефон</th>
+        <th>Номер</th>
+        <th>Даты</th>
+        <th>Цена</th>
+        <th>Статус</th>
+        <th>Действия</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% bookings.forEach(b => { %>
+        <tr class="<%= freshRowClass(b.created_at || b.check_in_date) %>">
+          <td><%= b.booking_number %></td>
+          <td><%= b.last_name %> <%= b.first_name %></td>
+          <td><%= b.phone || '—' %></td>
+          <td><span class="room-num"><%= b.room_number %></span> <%- include('../partials/category-badge', { name: b.category_name }) %></td>
+          <td>
+            <%= formatDate(b.check_in_date) %>
+            →
+            <%= formatDate(b.check_out_date) %>
+          </td>
+          <td><%= Number(b.price).toLocaleString('ru-RU') %> ₽</td>
+          <td><%- include('../partials/booking-status', { status: b.status }) %></td>
+          <td style="display:flex;flex-wrap:wrap;gap:0.35rem">
+            <% if (b.status === 'ожидает' || b.status === 'подтверждена') { %>
+              <form method="post" action="/panel/bookings/<%= b.booking_id %>/check-in">
+                <button class="btn btn-gold btn-sm" type="submit">Заезд</button>
+              </form>
+              <form method="post" action="/panel/bookings/<%= b.booking_id %>/cancel">
+                <button class="btn btn-sm" type="submit">Отмена</button>
+              </form>
+            <% } %>
+            <% if (b.status === 'заселён') { %>
+              <form method="post" action="/panel/bookings/<%= b.booking_id %>/check-out">
+                <button class="btn btn-gold btn-sm" type="submit">Выезд</button>
+              </form>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+      <% if (!bookings.length) { %><tr><td colspan="8">По фильтру броней нет</td></tr><% } %>
+    </tbody>
+  </table>
+</div>
+<%- include('./partials/shell-end') %>

@@ -1,0 +1,212 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="section-label">Бронирование</div>
+    <h1><%= booking.booking_number %></h1>
+    <p class="section-lead">
+      Номер <%= booking.room_number %> · <%= booking.category_name %> ·
+      <%= formatDate(booking.check_in_date) %>
+      →
+      <%= formatDate(booking.check_out_date) %>
+      · <span class="badge"><%= booking.status %></span>
+    </p>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="container cab-booking">
+    <p class="cab-booking-nav">
+      <a href="/cabinet">← К списку броней</a>
+      <% if (['ожидает', 'подтверждена'].includes(booking.status)) { %>
+        <% const cp = (typeof cancelPolicy !== 'undefined' && cancelPolicy) ? cancelPolicy : { label: '', percent: 0, amount: 0 }; %>
+        <form method="post" action="/cabinet/bookings/<%= booking.booking_id %>/cancel"
+              class="cancel-booking-form"
+              onsubmit="return confirm('Отменить бронь <%= booking.booking_number %>?\n\nПредоплата не возвращается<%= cp.amount ? (' (' + Number(cp.amount).toLocaleString('ru-RU') + ' ₽).') : '.' %>')">
+          <button class="btn btn-sm btn-dark" type="submit">Отменить бронь</button>
+        </form>
+      <% } %>
+    </p>
+
+    <% if (['ожидает', 'подтверждена'].includes(booking.status) && typeof cancelPolicy !== 'undefined' && cancelPolicy) { %>
+      <div class="cancel-policy-note">
+        <strong>Отмена:</strong> <%= cancelPolicy.label %>.
+        Внесённая предоплата возврату не подлежит.
+      </div>
+    <% } %>
+
+    <div class="stat-grid">
+      <div class="stat"><span>Проживание без скидки</span><strong><%= Number(budget.base).toLocaleString('ru-RU') %> ₽</strong></div>
+      <div class="stat"><span>Скидка<%= booking.promo_code ? ' · ' + booking.promo_code : '' %></span><strong>−<%= Number(budget.discountAmount).toLocaleString('ru-RU') %> ₽</strong></div>
+      <%
+        const paidList = (typeof paidServices !== 'undefined' && paidServices) ? paidServices : [];
+        const welcomeList = (typeof welcomeServices !== 'undefined' && welcomeServices) ? welcomeServices : [];
+        const serviceCatalog = (typeof catalog !== 'undefined' && catalog) ? catalog : [];
+        const paidExtrasSum = paidList.reduce((a, s) => a + Number(s.price || 0), 0);
+      %>
+      <div class="stat"><span>Доп. услуги</span><strong><%= Number(paidExtrasSum).toLocaleString('ru-RU') %> ₽</strong></div>
+      <div class="stat"><span>Итого</span><strong><%= Number(budget.total).toLocaleString('ru-RU') %> ₽</strong></div>
+      <div class="stat"><span>Уже оплачено</span><strong><%= Number(budget.paid).toLocaleString('ru-RU') %> ₽</strong></div>
+      <div class="stat"><span>Доплатить на месте</span><strong><%= Number(budget.debt).toLocaleString('ru-RU') %> ₽</strong></div>
+    </div>
+
+    <div class="cab-panel">
+      <div class="cab-panel-head">
+        <h2>Платежи</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Дата</th><th>Сумма</th><th>Способ</th><th>Тип</th><th>Услуга</th></tr></thead>
+          <tbody>
+            <% if (!payments.length) { %><tr><td colspan="5">Платежей пока нет</td></tr><% } %>
+            <%
+              const payTypeShort = {
+                'предоплата': 'Предоплата',
+                'частичная': 'Частичная',
+                'полная': 'Полная',
+                'возврат': 'Возврат'
+              };
+            %>
+            <% payments.forEach(p => { %>
+              <%
+                const t = String(p.type || '');
+                const typeLabel = payTypeShort[t] || t || '—';
+                let serviceLabel = 'Проживание';
+                if (t === 'возврат') serviceLabel = 'Возврат';
+                else if (Number(p.amount) > 0 && paidList.length && Number(p.amount) === paidExtrasSum) {
+                  serviceLabel = paidList.map((s) => s.name).slice(0, 2).join(', ') + (paidList.length > 2 ? '…' : '');
+                } else if (t === 'частичная' && paidList.length) {
+                  serviceLabel = 'Проживание + доп.';
+                }
+              %>
+              <tr>
+                <td><%= formatDateTime(p.payment_date) %></td>
+                <td><%= Number(p.amount).toLocaleString('ru-RU') %> ₽</td>
+                <td><%= p.method || '—' %></td>
+                <td><%= typeLabel %></td>
+                <td><%= serviceLabel %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="cab-panel">
+      <div class="cab-panel-head">
+        <h2>Кто проживает</h2>
+        <p>Основной гость и дополнительные проживающие. Доплата за человека — на месте.</p>
+      </div>
+
+      <div class="resident-chips">
+        <% residents.forEach(r => { %>
+          <article class="resident-chip<%= r.is_primary ? ' is-primary' : '' %>">
+            <div class="resident-chip-top">
+              <strong><%= r.last_name %> <%= r.first_name %> <%= r.middle_name || '' %></strong>
+              <% if (r.is_primary) { %><span class="badge badge-ok">основной</span><% } %>
+            </div>
+            <div class="resident-chip-meta">
+              <span>Паспорт <%= r.passport %></span>
+              <span><%= r.phone || 'телефон не указан' %></span>
+            </div>
+            <% if (booking.can_edit && !r.is_primary) { %>
+              <form method="post" action="/cabinet/bookings/<%= booking.booking_id %>/residents/<%= r.resident_id %>/delete">
+                <button class="btn btn-sm" type="submit">Удалить</button>
+              </form>
+            <% } %>
+          </article>
+        <% }) %>
+      </div>
+
+      <% if (booking.can_edit) { %>
+        <form method="post" action="/cabinet/bookings/<%= booking.booking_id %>/residents" class="cab-card-form">
+          <div class="cab-card-form-head">
+            <h3>Добавить человека</h3>
+            <p>Данные нужны для заселения. Оплата за доп. проживающего — только у ресепшена.</p>
+          </div>
+          <div class="cab-fields">
+            <label class="cab-field">
+              <span>Фамилия</span>
+              <input name="last_name" required autocomplete="family-name">
+            </label>
+            <label class="cab-field">
+              <span>Имя</span>
+              <input name="first_name" required autocomplete="given-name">
+            </label>
+            <label class="cab-field">
+              <span>Отчество</span>
+              <input name="middle_name" autocomplete="additional-name">
+            </label>
+            <label class="cab-field">
+              <span>Паспорт</span>
+              <input name="passport" required placeholder="4510 123456">
+            </label>
+            <label class="cab-field cab-field-wide">
+              <span>Телефон</span>
+              <input name="phone" placeholder="+7 …" autocomplete="tel">
+            </label>
+          </div>
+          <button class="btn btn-gold" type="submit">Добавить проживающего</button>
+        </form>
+      <% } %>
+    </div>
+
+    <div class="cab-panel">
+      <div class="cab-panel-head">
+        <h2>Услуги</h2>
+        <p>Welcome по тарифу ставится автоматически при заезде. Ниже — ручной заказ доп. услуг с оплатой на месте.</p>
+      </div>
+
+      <% if (welcomeList.length) { %>
+        <div class="service-tags">
+          <% welcomeList.forEach(s => { %>
+            <span class="service-tag is-free"><%= s.name %> · в тарифе</span>
+          <% }) %>
+        </div>
+      <% } else if (['ожидает', 'подтверждена'].includes(booking.status)) { %>
+        <p class="cab-note">Welcome-набор появится автоматически после заселения.</p>
+      <% } %>
+
+      <% if (paidList.length) { %>
+        <div class="ordered-services">
+          <% paidList.forEach(s => { %>
+            <div class="ordered-service">
+              <div>
+                <strong><%= s.name %></strong>
+                <p><%= s.description || 'Доп. услуга' %></p>
+              </div>
+              <span><%= Number(s.price).toLocaleString('ru-RU') %> ₽</span>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <% if (booking.can_edit && serviceCatalog.length) { %>
+        <form method="post" action="/cabinet/bookings/<%= booking.booking_id %>/services" class="cab-card-form" id="manual-services-form">
+          <div class="cab-card-form-head">
+            <h3>Ручной выбор услуг</h3>
+            <p>Отметьте нужное — сумма к оплате при заселении. Welcome вручную не заказывается.</p>
+          </div>
+          <div class="manual-services-grid">
+            <% serviceCatalog.forEach(s => { %>
+              <label class="manual-service">
+                <input type="checkbox" name="services" value="<%= s.service_id %>">
+                <span class="manual-service-box">
+                  <strong><%= s.name %></strong>
+                  <small><%= s.description || '' %></small>
+                  <em>+ <%= Number(s.price).toLocaleString('ru-RU') %> ₽ · на месте</em>
+                </span>
+              </label>
+            <% }) %>
+          </div>
+          <button class="btn btn-gold" type="submit">Заказать выбранные</button>
+        </form>
+      <% } else if (booking.can_edit) { %>
+        <p class="cab-note">Все доступные доп. услуги уже добавлены к этой брони.</p>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

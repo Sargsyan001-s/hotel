@@ -1,0 +1,6 @@
+<%
+  const on = Boolean(typeof value !== 'undefined' ? value : false);
+  const yes = typeof yesLabel !== 'undefined' ? yesLabel : 'да';
+  const no = typeof noLabel !== 'undefined' ? noLabel : 'нет';
+%>
+<span class="flag-badge <%= on ? 'flag-badge--yes' : 'flag-badge--no' %>"><%= on ? yes : no %></span>

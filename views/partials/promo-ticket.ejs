@@ -1,0 +1,52 @@
+<div class="ticket-wrap">
+  <div class="card" id="promo-ticket" data-promo="EARTH30" title="Промокод EARTH30 — скидка 30%">
+    <div class="notes">·····</div>
+    <div class="notes">····</div>
+    <div class="notes">·····</div>
+
+    <div class="header">
+      PROMO
+      <div class="symbol">✁</div>
+    </div>
+    <div class="body">
+      <em>Скидка 30%</em><br />
+      без скидки → со скидкой<br />
+      Life on Earth
+      <div class="code">EARTH30</div>
+      <div class="ticket-example" id="promo-example">Например: 44 700 ₽ → 31 290 ₽</div>
+    </div>
+    <div class="footer">
+      <div class="number">Лимит <span class="bold">1×</span></div>
+      <div class="barcode"></div>
+    </div>
+
+    <div class="bg holographic"></div>
+    <svg class="filter" aria-hidden="true">
+      <filter id="bump">
+        <feTurbulence
+          result="noise"
+          numOctaves="3"
+          baseFrequency="0.7"
+          type="fractalNoise"
+        ></feTurbulence>
+        <feSpecularLighting
+          in="noise"
+          result="specular"
+          lighting-color="#fffffc"
+          specularExponent="25"
+          specularConstant="0.8"
+          surfaceScale="0.15"
+        >
+          <fePointLight z="210" y="100" x="100"></fePointLight>
+        </feSpecularLighting>
+        <feComposite
+          result="noise2"
+          operator="in"
+          in="specular"
+          in2="SourceGraphic"
+        ></feComposite>
+        <feBlend mode="screen" in2="noise2" in="SourceGraphic"></feBlend>
+      </filter>
+    </svg>
+  </div>
+</div>

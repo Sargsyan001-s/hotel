@@ -1,0 +1,270 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="booking-page">
+  <div class="booking-hero">
+    <div class="section-label">Оформление проживания</div>
+    <h1><%= room.category_name %></h1>
+    <p class="section-lead" style="margin-bottom:0">
+      Номер <%= room.room_number %>
+      · <%= room.price_per_day ? Number(room.price_per_day).toLocaleString('ru-RU') + ' ₽ / сутки' : 'тариф уточняется' %>
+    </p>
+  </div>
+
+  <form id="booking-form" method="post" action="/book/<%= room.room_id %>" class="booking-layout"
+        data-price="<%= Number(room.price_per_day) || 0 %>">
+    <div class="booking-main">
+
+      <section class="book-block">
+        <h2>1. Даты и промокод</h2>
+        <p class="hint">Выберите период проживания. Цена пересчитается автоматически.</p>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="check_in_date">Заезд</label>
+            <input type="text" class="date-ru" data-date-mode="stay" id="check_in_date" name="check_in_date" value="<%= formatDate(dates.check_in) %>" required placeholder="дд.мм.гггг">
+          </div>
+          <div class="form-group">
+            <label for="check_out_date">Выезд</label>
+            <input type="text" class="date-ru" data-date-mode="stay" id="check_out_date" name="check_out_date" value="<%= formatDate(dates.check_out) %>" required placeholder="дд.мм.гггг">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="promo_code">Промокод</label>
+          <div class="promo-apply-row">
+            <input
+              type="text"
+              id="promo_code"
+              name="promo_code"
+              placeholder=""
+              autocomplete="off"
+              data-earth-used="<%= typeof promoLocked !== 'undefined' && promoLocked ? '1' : '0' %>"
+            >
+            <button type="button" class="btn btn-gold btn-sm" id="promo-apply-btn">Применить</button>
+          </div>
+          <span class="field-hint" id="promo-apply-hint" hidden></span>
+        </div>
+      </section>
+
+      <section class="book-block">
+        <h2>2. Кто проживает</h2>
+        <p class="hint">Укажите, один гость или несколько — для каждого нужны ФИО и паспорт.</p>
+
+        <div class="solo-toggle">
+          <label class="solo-option">
+            <input type="radio" name="party_type" value="solo" checked>
+            <span>
+              <strong>Один гость</strong>
+              <small>Только вы в номере</small>
+            </span>
+          </label>
+          <label class="solo-option">
+            <input type="radio" name="party_type" value="group">
+            <span>
+              <strong>Несколько жильцов</strong>
+              <small>Добавьте всех проживающих</small>
+            </span>
+          </label>
+        </div>
+
+        <input type="hidden" name="guest_count" id="guest_count" value="1">
+
+        <div id="resident-list" class="resident-list">
+          <div class="resident-card" data-index="0">
+            <div class="resident-card-head">
+              <h3>Основной гость</h3>
+              <span class="badge badge-ok">Вы</span>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Фамилия</label>
+                <input name="residents[0][last_name]" value="<%= guestProfile.last_name || '' %>" required>
+              </div>
+              <div class="form-group">
+                <label>Имя</label>
+                <input name="residents[0][first_name]" value="<%= guestProfile.first_name || '' %>" required>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Отчество</label>
+                <input name="residents[0][middle_name]" value="<%= guestProfile.middle_name || '' %>">
+              </div>
+              <div class="form-group">
+                <label>Паспорт</label>
+                <input name="residents[0][passport]" value="<%= guestProfile.passport || '' %>" placeholder="4510 123456" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Телефон</label>
+              <input name="residents[0][phone]" value="<%= guestProfile.phone || '' %>" placeholder="+7 ...">
+            </div>
+            <input type="hidden" name="residents[0][is_primary]" value="1">
+          </div>
+        </div>
+
+        <div id="add-resident-wrap" class="mt-1" hidden>
+          <button type="button" class="btn btn-ghost btn-sm" id="add-resident" style="color:var(--ink);border-color:var(--ink)">
+            + Добавить жильца
+          </button>
+        </div>
+      </section>
+
+      <section class="book-block">
+        <h2>3. Включено в тариф</h2>
+        <p class="hint">Welcome-набор готовит горничная при заезде — бесплатно по категории номера.</p>
+        <% const amenities = (typeof tariffAmenities !== 'undefined' && tariffAmenities) ? tariffAmenities : []; %>
+        <% const extrasList = (typeof paidExtras !== 'undefined' && paidExtras) ? paidExtras : []; %>
+        <div class="services-grid amenities-preview">
+          <% amenities.forEach(s => { %>
+            <div class="service-option is-included">
+              <div class="service-box">
+                <strong><%= s.name %></strong>
+                <p><%= s.description %></p>
+                <div class="service-price">в тарифе · при заезде</div>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      </section>
+
+      <section class="book-block">
+        <h2>4. Доп. услуги</h2>
+        <p class="hint">Ручной выбор. В предоплату не входят — оплата при заселении у ресепшена.</p>
+        <div class="services-grid">
+          <% if (!extrasList.length) { %>
+            <p class="hint">Платные доп. услуги пока недоступны.</p>
+          <% } %>
+          <% extrasList.forEach(s => { %>
+            <label class="service-option">
+              <input type="checkbox" name="services[]" value="<%= s.service_id %>" data-price="<%= s.price %>">
+              <div class="service-box">
+                <strong><%= s.name %></strong>
+                <p><%= s.description %></p>
+                <div class="service-price">+ <%= Number(s.price).toLocaleString('ru-RU') %> ₽ · при заселении</div>
+              </div>
+            </label>
+          <% }) %>
+        </div>
+      </section>
+
+      <section class="book-block">
+        <h2>5. Способ оплаты</h2>
+        <div class="pay-grid">
+          <label class="pay-option pay-option--online">
+            <input type="radio" name="payment_method" value="ONLINE" checked>
+            <div class="pay-box">
+              <div class="pay-icon">WEB</div>
+              <strong>Онлайн</strong>
+              <small>Предоплата 30%</small>
+            </div>
+          </label>
+          <label class="pay-option pay-option--card">
+            <input type="radio" name="payment_method" value="CARD">
+            <div class="pay-box">
+              <div class="pay-icon">POS</div>
+              <strong>Карта</strong>
+              <small>На месте · 70%</small>
+            </div>
+          </label>
+          <label class="pay-option pay-option--sbp">
+            <input type="radio" name="payment_method" value="SBP">
+            <div class="pay-box">
+              <div class="pay-icon">СБП</div>
+              <strong>СБП</strong>
+              <small>На месте · 70%</small>
+            </div>
+          </label>
+          <label class="pay-option pay-option--cash">
+            <input type="radio" name="payment_method" value="CASH">
+            <div class="pay-box">
+              <div class="pay-icon">₽</div>
+              <strong>Наличные</strong>
+              <small>На месте · 70%</small>
+            </div>
+          </label>
+        </div>
+      </section>
+
+      <section class="book-block">
+        <h2>6. Согласие с правилами</h2>
+        <p class="hint">Без отметок бронь не подтверждается. Предоплата при отмене не возвращается.</p>
+        <div class="agree-list">
+          <label class="agree-item">
+            <input type="checkbox" name="accept_rules" value="1" required>
+            <span>Согласен с правилами проживания (тишина после 23:00, без курения в номере, бережное отношение к имуществу).</span>
+          </label>
+          <label class="agree-item">
+            <input type="checkbox" name="accept_cancel_policy" value="1" required>
+            <span>
+              Согласен с правилами отмены:
+              <strong>внесённая предоплата не возвращается</strong>
+              при любой отмене брони.
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <button class="btn btn-gold" type="submit" style="justify-self:start">Подтвердить бронирование</button>
+    </div>
+
+    <aside class="booking-side">
+      <div class="summary-card">
+        <h2>Итого</h2>
+        <div class="summary-row"><span>Ночей</span><span id="sum-nights">—</span></div>
+        <div class="summary-row"><span>Без скидки</span><span id="sum-stay">—</span></div>
+        <div class="summary-row summary-row-discount"><span>Скидка</span><span id="sum-discount">нет</span></div>
+        <div class="summary-row summary-row-final"><span>Проживание</span><span id="sum-total">—</span></div>
+        <div class="summary-row"><span>welcome-набор</span><span>в тарифе</span></div>
+        <div class="summary-row"><span>доп. услуги</span><span id="sum-services">0 ₽</span></div>
+        <div class="summary-row"><span>к оплате при заселении</span><span id="sum-checkin">—</span></div>
+        <div class="summary-total">
+          <span id="sum-prepay-label">К оплате сейчас</span>
+          <strong id="sum-prepay">—</strong>
+        </div>
+      </div>
+      <% if (!(typeof promoLocked !== 'undefined' && promoLocked)) { %>
+        <%- include('../partials/promo-ticket') %>
+      <% } else { %>
+        <div class="cancel-policy-note">Промокод EARTH30 на этом аккаунте уже использован. Можно ввести другой, например ФИКС1500 или ЛЮКС10.</div>
+      <% } %>
+    </aside>
+  </form>
+</div>
+
+<template id="resident-template">
+  <div class="resident-card" data-index="__INDEX__">
+    <div class="resident-card-head">
+      <h3>Жилец __NUM__</h3>
+      <button type="button" class="btn btn-sm btn-dark remove-resident">Удалить</button>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Фамилия</label>
+        <input name="residents[__INDEX__][last_name]" required>
+      </div>
+      <div class="form-group">
+        <label>Имя</label>
+        <input name="residents[__INDEX__][first_name]" required>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Отчество</label>
+        <input name="residents[__INDEX__][middle_name]">
+      </div>
+      <div class="form-group">
+        <label>Паспорт</label>
+        <input name="residents[__INDEX__][passport]" placeholder="4510 123456" required>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Телефон</label>
+      <input name="residents[__INDEX__][phone]" placeholder="+7 ...">
+    </div>
+    <input type="hidden" name="residents[__INDEX__][is_primary]" value="0">
+  </div>
+</template>
+
+<script src="/js/dates-ru.js"></script>
+<script src="/js/booking.js"></script>
+<%- include('../partials/footer') %>

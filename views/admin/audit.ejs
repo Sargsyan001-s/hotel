@@ -1,0 +1,30 @@
+<%- include('./partials/shell-start') %>
+<h1>Журнал аудита</h1>
+<div class="table-wrap mt-1">
+  <table>
+    <thead>
+      <tr>
+        <th>Дата</th>
+        <th>Пользователь</th>
+        <th>Операция</th>
+        <th>Объект</th>
+        <th>Было</th>
+        <th>Стало</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% logs.forEach(l => { %>
+        <tr>
+          <td><%= l.action_date && l.action_date.toISOString ? l.action_date.toLocaleString('ru-RU') : l.action_date %></td>
+          <td><%= l.login %></td>
+          <td><%= l.operation_type %></td>
+          <td><%= l.object_name %></td>
+          <td><%= l.old_value || '—' %></td>
+          <td><%= l.new_value || '—' %></td>
+        </tr>
+      <% }) %>
+      <% if (!logs.length) { %><tr><td colspan="6">Записей пока нет</td></tr><% } %>
+    </tbody>
+  </table>
+</div>
+<%- include('./partials/shell-end') %>

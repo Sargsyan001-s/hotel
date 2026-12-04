@@ -1,0 +1,10 @@
+<%
+  const raw = String(typeof method !== 'undefined' ? method : '').trim();
+  const key = raw.toLowerCase();
+  let cls = 'pay-method--other';
+  if (key === 'наличные' || key === 'cash') cls = 'pay-method--cash';
+  else if (key === 'карта' || key === 'card') cls = 'pay-method--card';
+  else if (key === 'сбп' || key === 'sbp') cls = 'pay-method--sbp';
+  else if (key === 'онлайн' || key === 'online' || key === 'web') cls = 'pay-method--online';
+%>
+<% if (raw) { %><span class="pay-method <%= cls %>"><%= raw %></span><% } else { %>—<% } %>

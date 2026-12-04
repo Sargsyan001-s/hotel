@@ -1,0 +1,10 @@
+<%
+  const raw = String(typeof type !== 'undefined' ? type : '').trim();
+  const key = raw.toLowerCase();
+  let cls = 'pay-type--other';
+  if (key === 'предоплата') cls = 'pay-type--prepay';
+  else if (key === 'частичная') cls = 'pay-type--partial';
+  else if (key === 'полная') cls = 'pay-type--full';
+  else if (key === 'возврат') cls = 'pay-type--refund';
+%>
+<% if (raw) { %><span class="pay-type <%= cls %>"><%= raw %></span><% } else { %>—<% } %>

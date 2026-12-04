@@ -1,0 +1,44 @@
+<%- include('./partials/shell-start') %>
+<h1>Бронирования</h1>
+<div class="table-wrap mt-1">
+  <table>
+    <thead>
+      <tr>
+        <th>Бронь</th>
+        <th>Гость</th>
+        <th>Номер</th>
+        <th>Даты</th>
+        <th>Цена</th>
+        <th>Статус</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% bookings.forEach(b => { %>
+        <tr>
+          <td><%= b.booking_number %></td>
+          <td><%= b.last_name || '—' %> <%= b.first_name || '' %><div class="muted"><%= b.email || '' %></div></td>
+          <td><%= b.room_number || '—' %><div class="muted"><%= b.category_name || '' %></div></td>
+          <td>
+            <%= formatDate(b.check_in_date) %>
+            →
+            <%= formatDate(b.check_out_date) %>
+          </td>
+          <td><%= Number(b.price).toLocaleString('ru-RU') %> ₽</td>
+          <td><%= b.status %></td>
+          <td>
+            <form class="inline-form" method="post" action="/admin/bookings/<%= b.booking_id %>/status">
+              <select name="status">
+                <% ['PENDING','CONFIRMED','CHECKED_IN','CHECKED_OUT','CLOSED','CANCELLED','NO_SHOW'].forEach(s => { %>
+                  <option value="<%= s %>" <%= b.status === s ? 'selected' : '' %>><%= s %></option>
+                <% }) %>
+              </select>
+              <button class="btn btn-dark btn-sm" type="submit">OK</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('./partials/shell-end') %>

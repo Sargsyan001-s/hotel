@@ -1,0 +1,35 @@
+<%- include('./partials/shell-start') %>
+<h1>Гости</h1>
+<div class="table-wrap mt-1">
+  <table>
+    <thead>
+      <tr>
+        <th>Логин</th>
+        <th>ФИО</th>
+        <th>Контакты</th>
+        <th>Паспорт</th>
+        <th>Статус</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% guests.forEach(g => { %>
+        <tr>
+          <td><%= g.login %></td>
+          <td><%= g.last_name %> <%= g.first_name %> <%= g.middle_name || '' %></td>
+          <td><%= g.email || '—' %><div class="muted"><%= g.phone || '' %></div></td>
+          <td><%= g.passport || '—' %></td>
+          <td><%= g.is_active ? 'Активен' : 'Заблокирован' %></td>
+          <td>
+            <form method="post" action="/admin/guests/<%= g.guest_id %>/toggle">
+              <button class="btn btn-sm <%= g.is_active ? 'btn-dark' : 'btn-gold' %>" type="submit">
+                <%= g.is_active ? 'Блок' : 'Разблок' %>
+              </button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('./partials/shell-end') %>

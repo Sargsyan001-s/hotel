@@ -1,0 +1,83 @@
+<%- include('./partials/shell-start') %>
+<% const gf = (typeof filters !== 'undefined' && filters) ? filters : { q: '', active: '' }; %>
+<h1>Гости</h1>
+<p class="muted">Ресепшен: карточки гостей (ФИО, паспорт, контакты). Поиск по ФИО, телефону, паспорту, логину.</p>
+
+<form method="get" action="/panel/guests" style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:end;margin:1rem 0">
+  <label>Поиск <input name="q" value="<%= gf.q || '' %>" placeholder="ФИО, телефон, паспорт, логин"></label>
+  <label>Статус
+    <select name="active">
+      <option value="">Все</option>
+      <option value="1" <%= gf.active === '1' ? 'selected' : '' %>>Активные</option>
+      <option value="0" <%= gf.active === '0' ? 'selected' : '' %>>Отключённые</option>
+    </select>
+  </label>
+  <button class="btn btn-gold btn-sm" type="submit">Найти</button>
+  <% if (gf.q || gf.active) { %><a class="btn btn-sm" href="/panel/guests">Сбросить</a><% } %>
+</form>
+<p class="muted" style="margin:0 0 0.5rem">Найдено: <%= guests.length %></p>
+<%- include('../partials/fresh-legend') %>
+
+<form method="post" action="/panel/guests" class="admin-form mt-1" style="display:grid;gap:0.55rem;max-width:640px;margin-bottom:1.5rem">
+  <h2 style="font-size:1.3rem;margin:0">Добавить гостя</h2>
+  <div class="form-row">
+    <input name="login" placeholder="Логин *" required>
+    <input name="password" type="password" placeholder="Пароль *" required minlength="6">
+  </div>
+  <div class="form-row">
+    <input name="last_name" placeholder="Фамилия *" required>
+    <input name="first_name" placeholder="Имя *" required>
+  </div>
+  <div class="form-row">
+    <input name="middle_name" placeholder="Отчество">
+    <input name="passport" placeholder="Паспорт">
+  </div>
+  <div class="form-row">
+    <input name="phone" placeholder="Телефон">
+    <input name="email" type="email" placeholder="Email">
+  </div>
+  <button class="btn btn-gold" type="submit">Сохранить гостя</button>
+</form>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Логин</th>
+        <th>ФИО / контакты</th>
+        <th>Активен</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% guests.forEach(g => { %>
+        <tr class="<%= freshRowClass(g.registration_date) %>">
+          <td><%= g.login %></td>
+          <td>
+            <form method="post" action="/panel/guests/<%= g.guest_id %>/update" style="display:grid;gap:0.35rem;min-width:280px">
+              <div class="form-row">
+                <input name="last_name" value="<%= g.last_name %>" placeholder="Фамилия" required>
+                <input name="first_name" value="<%= g.first_name %>" placeholder="Имя" required>
+              </div>
+              <input name="middle_name" value="<%= g.middle_name || '' %>" placeholder="Отчество">
+              <div class="form-row">
+                <input name="passport" value="<%= g.passport || '' %>" placeholder="Паспорт">
+                <input name="phone" value="<%= g.phone || '' %>" placeholder="Телефон">
+              </div>
+              <input name="email" type="email" value="<%= g.email || '' %>" placeholder="Email">
+              <button class="btn btn-gold btn-sm" type="submit">Обновить</button>
+            </form>
+          </td>
+          <td><%= g.is_active ? 'да' : 'нет' %></td>
+          <td>
+            <form method="post" action="/panel/guests/<%= g.guest_id %>/toggle">
+              <button class="btn btn-sm" type="submit"><%= g.is_active ? 'Отключить' : 'Включить' %></button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+      <% if (!guests.length) { %><tr><td colspan="4"><%= (gf.q || gf.active) ? 'По фильтру никого нет' : 'Гостей пока нет' %></td></tr><% } %>
+    </tbody>
+  </table>
+</div>
+<%- include('./partials/shell-end') %>

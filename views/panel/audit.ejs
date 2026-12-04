@@ -1,0 +1,21 @@
+<%- include('./partials/shell-start') %>
+<h1>Журнал аудита</h1>
+<%- include('../partials/fresh-legend') %>
+<div class="table-wrap mt-1">
+  <table>
+    <thead><tr><th>Дата</th><th>Кто</th><th>Операция</th><th>Объект</th><th>Было</th><th>Стало</th></tr></thead>
+    <tbody>
+      <% rows.forEach(a => { %>
+        <tr class="<%= freshRowClass(a.action_date) %>">
+          <td><%= formatDateTime(a.action_date) %></td>
+          <td><%= a.login %></td>
+          <td><%= a.operation_type %></td>
+          <td><%= a.object_name %></td>
+          <td><%= a.old_value || '—' %></td>
+          <td><%= a.new_value || '—' %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('./partials/shell-end') %>

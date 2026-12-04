@@ -1,0 +1,34 @@
+<%- include('./partials/shell-start') %>
+<h1>Номера</h1>
+<div class="table-wrap mt-1">
+  <table>
+    <thead>
+      <tr>
+        <th>№</th>
+        <th>Категория</th>
+        <th>Статус</th>
+        <th>Изменить</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% rooms.forEach(r => { %>
+        <tr>
+          <td><%= r.room_number %></td>
+          <td><%= r.category_name %></td>
+          <td><%= r.status %></td>
+          <td>
+            <form class="inline-form" method="post" action="/admin/rooms/<%= r.room_id %>/status">
+              <select name="status">
+                <% ['AVAILABLE','OCCUPIED','NEEDS_CLEANING','BLOCKED'].forEach(s => { %>
+                  <option value="<%= s %>" <%= r.status === s ? 'selected' : '' %>><%= s %></option>
+                <% }) %>
+              </select>
+              <button class="btn btn-dark btn-sm" type="submit">OK</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('./partials/shell-end') %>

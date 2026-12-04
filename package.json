@@ -1,0 +1,43 @@
+{
+  "name": "life-on-earth",
+  "version": "1.0.0",
+  "description": "Отель Life on Earth — сайт + PostgreSQL",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "nodemon server/index.js",
+    "backup-service": "node services/backup-service/index.js",
+    "db:logic": "node scripts/apply-logic.js",
+    "db:init": "node scripts/cloud-init.js",
+    "db:images": "node scripts/seed-images.js",
+    "test": "node tests/api.test.js",
+    "test:sql": "node scripts/run-sql-tests.js",
+    "test:load": "node tests/load.test.js",
+    "test:resilience": "node tests/resilience.test.js",
+    "test:security": "node tests/security.test.js",
+    "test:all": "node tests/run-all.js",
+    "db:cloud": "node scripts/cloud-init.js"
+  },
+  "keywords": [
+    "hotel",
+    "postgresql",
+    "life-on-earth"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "dotenv": "^18.0.7",
+    "ejs": "^7.0.1",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "method-override": "^3.0.0",
+    "pdfjs-dist": "^6.4.299",
+    "pdfkit": "^0.20.2",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}

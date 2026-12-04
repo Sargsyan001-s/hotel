@@ -1,0 +1,189 @@
+<%- include('./partials/shell-start') %>
+<h1>Отчёты</h1>
+<form method="get" action="/panel/reports" id="report-filter" style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:end;margin:1rem 0">
+  <label>С <input type="text" class="date-ru" data-date-mode="filter" name="from" value="<%= formatDate(from) %>" placeholder="дд.мм.гггг"></label>
+  <label>По <input type="text" class="date-ru" data-date-mode="filter" name="to" value="<%= formatDate(to) %>" placeholder="дд.мм.гггг"></label>
+  <button class="btn btn-gold" type="submit">Показать</button>
+  <a class="btn btn-sm" id="report-download" href="/panel/reports?from=<%= from %>&to=<%= to %>&export=pdf">Скачать PDF</a>
+</form>
+
+<div id="report-preview-wrap" hidden style="margin:0 0 1.5rem;background:#e7e2d8;padding:0.75rem;width:100%;max-width:100%;max-height:calc(100vh - 10.5rem);overflow:auto;box-sizing:border-box">
+  <div id="report-pages"></div>
+</div>
+<script type="module">
+  import * as pdfjs from '/vendor/pdfjs/pdf.min.mjs';
+  pdfjs.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.min.mjs';
+
+  const form = document.getElementById('report-filter');
+  const wrap = document.getElementById('report-preview-wrap');
+  const pages = document.getElementById('report-pages');
+  const download = document.getElementById('report-download');
+
+  function pdfUrl(preview) {
+    const from = form.querySelector('[name=from]').value;
+    const to = form.querySelector('[name=to]').value;
+    return '/panel/reports?from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to) + '&export=pdf' + (preview ? '&preview=1' : '');
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    wrap.hidden = false;
+    pages.textContent = 'Открываю отчёт…';
+    wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    try {
+      const res = await fetch(pdfUrl(true), { credentials: 'same-origin' });
+      if (!res.ok) throw new Error('Не удалось открыть отчёт');
+      const data = new Uint8Array(await res.arrayBuffer());
+      const doc = await pdfjs.getDocument({ data }).promise;
+      pages.innerHTML = '';
+      const fitWidth = Math.min(560, Math.max(280, wrap.clientWidth - 24));
+      for (let i = 1; i <= doc.numPages; i += 1) {
+        const page = await doc.getPage(i);
+        const base = page.getViewport({ scale: 1 });
+        const viewport = page.getViewport({ scale: fitWidth / base.width });
+        const canvas = document.createElement('canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        canvas.style.display = 'block';
+        canvas.style.width = fitWidth + 'px';
+        canvas.style.maxWidth = '100%';
+        canvas.style.height = 'auto';
+        canvas.style.margin = '0 auto 12px';
+        canvas.style.background = '#fff';
+        pages.appendChild(canvas);
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+      }
+    } catch (err) {
+      pages.textContent = err.message || 'Не удалось открыть отчёт';
+    }
+  });
+
+  if (download) {
+    download.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.location.href = pdfUrl(false);
+    });
+  }
+</script>
+
+<% if (isMaid) { %>
+  <div class="stat-grid mt-1">
+    <div class="stat"><span>Уборок выполнено</span><strong><%= cleaningStats.cleaned %></strong></div>
+    <div class="stat"><span>Заявок на ремонт</span><strong><%= cleaningStats.repairs %></strong></div>
+    <div class="stat"><span>Открытых задач</span><strong><%= cleaningStats.open_tasks %></strong></div>
+    <div class="stat"><span>Списано расходников</span><strong><%= cleaningStats.materials_used %></strong></div>
+  </div>
+
+  <h2 style="font-size:1.35rem;margin-top:1.5rem">Уборки и поломки за период</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Дата</th><th>Тип</th><th>Номер</th><th>Статус</th><th>Сотрудник</th><th>Расходник</th><th>Кол-во</th><th>Описание</th></tr></thead>
+      <tbody>
+        <% (cleaning || []).forEach(r => { %>
+          <tr class="<%= freshRowClass(r.entry_date) %>">
+            <td><%= formatDateTime(r.entry_date) %></td>
+            <td><%= r.record_type %></td>
+            <td><%= r.room_number %></td>
+            <td><%= r.status %></td>
+            <td><%= r.last_name %> <%= r.first_name %></td>
+            <td><%= r.item_name || '—' %></td>
+            <td><%= r.quantity_used || 0 %></td>
+            <td><%= r.description || '—' %></td>
+          </tr>
+        <% }) %>
+        <% if (!(cleaning || []).length) { %><tr><td colspan="8">Нет записей за период</td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+
+<% if (isHotel) { %>
+  <div class="stat-grid mt-2">
+    <div class="stat"><span>Начислено</span><strong class="stat-money"><%= Number(finance.accrued).toLocaleString('ru-RU') %>&nbsp;₽</strong></div>
+    <div class="stat"><span>Оплачено</span><strong class="stat-money"><%= Number(finance.paid).toLocaleString('ru-RU') %>&nbsp;₽</strong></div>
+    <div class="stat"><span>Возвраты</span><strong class="stat-money"><%= Number(finance.refunds).toLocaleString('ru-RU') %>&nbsp;₽</strong></div>
+    <div class="stat"><span>Средняя цена суток</span><strong class="stat-money"><%= Number(finance.adr).toLocaleString('ru-RU', { maximumFractionDigits: 0 }) %>&nbsp;₽</strong></div>
+    <div class="stat"><span>Доход на доступный номер / сутки</span><strong class="stat-money"><%= Number(finance.revpar).toLocaleString('ru-RU', { maximumFractionDigits: 0 }) %>&nbsp;₽</strong></div>
+  </div>
+
+  <h2 style="font-size:1.35rem;margin-top:1.5rem">Касса по способам оплаты</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Способ</th><th>Платежей</th><th>Сумма</th></tr></thead>
+      <tbody>
+        <% cash.forEach(r => { %>
+          <tr>
+            <td><%- include('../partials/pay-method', { method: r.method }) %></td>
+            <td><%= r.n %></td>
+            <td><%= Number(r.sum).toLocaleString('ru-RU') %> ₽</td>
+          </tr>
+        <% }) %>
+        <% if (!cash.length) { %><tr><td colspan="3">Нет платежей за период</td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 style="font-size:1.35rem;margin-top:1.5rem">Задолженности</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Бронь</th><th>Гость</th><th>Телефон</th><th>Цена</th><th>Оплачено</th><th>Долг</th></tr></thead>
+      <tbody>
+        <% debts.forEach(d => { %>
+          <tr>
+            <td><%= d.booking_number %></td>
+            <td><%= d.last_name %> <%= d.first_name %></td>
+            <td><%= d.phone || '—' %></td>
+            <td><%= Number(d.price).toLocaleString('ru-RU') %> ₽</td>
+            <td><%= Number(d.paid).toLocaleString('ru-RU') %> ₽</td>
+            <td><%= Number(d.debt).toLocaleString('ru-RU') %> ₽</td>
+          </tr>
+        <% }) %>
+        <% if (!debts.length) { %><tr><td colspan="6">Задолженностей нет</td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 style="font-size:1.35rem;margin-top:1.5rem">Промокоды и маркетинг</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Код</th><th>Скидка</th><th>Использовано</th><th>Броней в периоде</th><th>Сумма броней</th><th>Активен</th></tr></thead>
+      <tbody>
+        <% promos.forEach(p => { %>
+          <tr>
+            <td><%= p.code %></td>
+            <td><%= p.discount_type === 'процент' ? p.discount_value + '%' : Number(p.discount_value).toLocaleString('ru-RU') + ' ₽' %></td>
+            <td><%= p.times_used %> / <%= p.usage_limit %></td>
+            <td><%= p.bookings_in_period %></td>
+            <td><%= Number(p.booking_sum).toLocaleString('ru-RU') %> ₽</td>
+            <td><%- include('../partials/flag-badge', { value: p.is_active }) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+
+<% if (isReception) { %>
+  <h2 style="font-size:1.35rem;margin-top:1.5rem">Заезды и выезды за период</h2>
+  <p class="muted">Лист заездов/выездов и отчёт по бронированиям для ресепшена.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Бронь</th><th>Гость</th><th>Телефон</th><th>Номер</th><th>Заезд</th><th>Выезд</th><th>Статус</th></tr></thead>
+      <tbody>
+        <% arrivals.forEach(a => { %>
+          <tr class="<%= freshRowClass(a.check_in_date) %>">
+            <td><%= a.booking_number %></td>
+            <td><%= a.last_name %> <%= a.first_name %></td>
+            <td><%= a.phone || '—' %></td>
+            <td><%= a.room_number %></td>
+            <td><%= formatDate(a.check_in_date) %></td>
+            <td><%= formatDate(a.check_out_date) %></td>
+            <td><%= a.status %></td>
+          </tr>
+        <% }) %>
+        <% if (!arrivals.length) { %><tr><td colspan="7">Нет заездов/выездов за период</td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+<%- include('./partials/shell-end') %>

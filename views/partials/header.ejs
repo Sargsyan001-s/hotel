@@ -1,0 +1,27 @@
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="logo" href="/">Life on <span>Earth</span></a>
+    <nav class="nav">
+      <a href="/">Главная</a>
+      <a href="/rooms">Номера</a>
+      <% if (guest) { %>
+        <a href="/cabinet">Кабинет</a>
+        <a href="/reviews">Отзывы</a>
+        <form action="/auth/logout" method="post" style="display:inline">
+          <button class="btn btn-gold btn-sm" type="submit">Выйти</button>
+        </form>
+      <% } else if (user) { %>
+        <a href="/panel">Панель</a>
+        <form action="/auth/logout" method="post" style="display:inline">
+          <button class="btn btn-gold btn-sm" type="submit">Выйти</button>
+        </form>
+      <% } else { %>
+        <a href="/auth/login">Вход</a>
+        <a class="btn btn-gold btn-sm" href="/booking">Бронирование</a>
+      <% } %>
+    </nav>
+  </div>
+</header>
+<% if (flash) { %>
+  <div class="flash flash-<%= flash.type %>" data-autohide="5000"><%= flash.message %></div>
+<% } %>

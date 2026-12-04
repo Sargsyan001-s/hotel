@@ -1,0 +1,20 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<div class="auth-wrap">
+  <h1>Вход</h1>
+  <form class="mt-2 stack" method="post" action="/auth/login">
+    <div class="form-group">
+      <label for="login">Логин</label>
+      <input id="login" name="login" required autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label for="password">Пароль</label>
+      <input id="password" type="password" name="password" required minlength="6" autocomplete="current-password">
+    </div>
+    <button class="btn btn-gold" type="submit">Войти</button>
+  </form>
+  <p class="muted mt-1">Нет аккаунта? <a href="/auth/register">Регистрация</a></p>
+</div>
+
+<%- include('../partials/footer') %>

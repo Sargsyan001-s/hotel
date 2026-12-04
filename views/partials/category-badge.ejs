@@ -1,0 +1,12 @@
+<%
+  const raw = String(typeof name !== 'undefined' && name != null ? name : '').trim();
+  const key = raw.toLowerCase();
+  let cls = 'cat-badge--other';
+  if (!raw || key === 'все' || key === 'all') cls = 'cat-badge--all';
+  else if (key.includes('стандарт')) cls = 'cat-badge--standard';
+  else if (key.includes('делюкс') || key.includes('deluxe')) cls = 'cat-badge--deluxe';
+  else if (key.includes('люкс') || key.includes('lux')) cls = 'cat-badge--lux';
+  else if (key.includes('семейн') || key.includes('family')) cls = 'cat-badge--family';
+  const label = raw || 'все';
+%>
+<span class="cat-badge <%= cls %>"><%= label %></span>

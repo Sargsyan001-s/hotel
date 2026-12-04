@@ -1,0 +1,29 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<div class="form-panel wide">
+  <h1>Доступ к сайту закрыт</h1>
+  <p>Здравствуйте<%= notice.name ? ', ' + notice.name : '' %>. Администратор системы закрыл вход для логина <strong><%= notice.login %></strong>.</p>
+  <p><strong>Почему:</strong> <%= notice.reason %></p>
+  <% if (notice.blockedAt) { %>
+    <p class="muted">Когда: <%= notice.blockedAt %></p>
+  <% } %>
+
+  <h2 style="font-size:1.6rem;margin-top:1.4rem">Что сделать</h2>
+  <ol class="stack" style="padding-left:1.2rem;display:grid;gap:0.7rem">
+    <li>
+      Написать в поддержку:
+      <a href="<%= notice.mailto %>"><%= support.email %></a>.
+      Письмо уже заполнено причиной, логином и датой — его можно отправить как есть.
+    </li>
+    <li>
+      Позвонить на ресепшен:
+      <a href="<%= support.phoneHref %>"><%= support.phone %></a>,
+      <%= support.hours %>. Назовите логин и причину с этой страницы.
+    </li>
+    <li>В обращении укажите ФИО, логин, дату блокировки и текст причины. Без этого поддержку не с чем сверить.</li>
+    <li>Не регистрируйте второй аккаунт на тот же паспорт или почту: карточка останется закрытой, а дубль не пройдёт.</li>
+    <li>Дождитесь ответа. Доступ возвращает администратор системы в своей панели, после этого снова войдите с прежним паролем.</li>
+  </ol>
+  <p class="muted" style="margin-top:1.2rem">Пока блок стоит, кабинет, бронь и оплата с этого логина недоступны.</p>
+</div>
+<%- include('../partials/footer') %>

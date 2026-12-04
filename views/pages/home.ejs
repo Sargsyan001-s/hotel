@@ -1,0 +1,128 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<section class="hero" style="background-image:linear-gradient(180deg, rgba(20,16,12,0.35), rgba(20,16,12,0.72)), url('/media/hero')">
+  <div class="hero-content">
+    <div class="hero-stars">★★★★★</div>
+    <h1 class="hero-brand">Life on <em>Earth</em></h1>
+    <p class="hero-lead">Отель с продуманным сервисом: онлайн-бронирование, ресепшен, обслуживание номеров и личный кабинет гостя.</p>
+    <div class="hero-actions">
+      <a class="btn btn-gold" href="/rooms">Выбрать номер</a>
+      <a class="btn btn-ghost" href="/auth/login">Вход</a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="pillars">
+      <article class="pillar">
+        <div class="pillar-icon">01</div>
+        <h3>Выберите номер</h3>
+        <p>Укажите даты заезда и выезда, сравните категории и тарифы.</p>
+      </article>
+      <article class="pillar">
+        <div class="pillar-icon">02</div>
+        <h3>Забронируйте</h3>
+        <p>Оформите бронь онлайн и внесите предоплату картой или СБП.</p>
+      </article>
+      <article class="pillar">
+        <div class="pillar-icon">03</div>
+        <h3>Заезд</h3>
+        <p>В день заезда подойдите на ресепшен — получите ключ и разместитесь.</p>
+      </article>
+      <article class="pillar">
+        <div class="pillar-icon">04</div>
+        <h3>Личный кабинет</h3>
+        <p>Смотрите бронирования, чеки и оставляйте отзыв после выезда.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="welcome" style="padding-top:0">
+  <div class="container welcome">
+    <div class="welcome-media">
+      <div class="shot" style="background-image:url('/media/welcome-1')"></div>
+      <div class="shot" style="background-image:url('/media/welcome-2')"></div>
+    </div>
+    <div>
+      <div class="section-label">Добро пожаловать</div>
+      <h2 class="section-title">Комфорт и сервис</h2>
+      <p class="section-lead">Бронируйте номер онлайн, оплачивайте предоплату и управляйте проживанием в личном кабинете. Персонал работает в панелях по ролям.</p>
+      <a class="btn btn-dark" href="/rooms">Смотреть номера</a>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="section-label">Коллекция</div>
+    <h2 class="section-title">Номера и сюиты</h2>
+    <p class="section-lead">Стандарт, Люкс, Семейный и Делюкс — тарифы из базы данных.</p>
+
+    <% if (typeof dbError !== 'undefined' && dbError) { %>
+      <p class="muted">База данных недоступна. Проверьте подключение к PostgreSQL `life_on_earth`.</p>
+    <% } %>
+
+    <% const featured = (categories || [])[0]; %>
+    <% if (featured) { %>
+      <div class="room-rail">
+        <div class="room-rail-copy">
+          <div class="price">от <strong><%= featured.price ? Number(featured.price).toLocaleString('ru-RU') : '—' %> ₽</strong> / сутки</div>
+          <h3 style="font-size:2.4rem"><%= featured.name %></h3>
+          <p class="muted"><%= featured.description %></p>
+          <ul class="amenity-list">
+            <li>Онлайн-бронирование</li>
+            <li>Промокоды и тарифы</li>
+            <li>Личный кабинет гостя</li>
+            <li>Оплата онлайн или на месте</li>
+          </ul>
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap">
+            <a class="btn btn-gold" href="/rooms">Забронировать</a>
+            <a class="btn btn-ghost" href="/rooms" style="color:var(--ink);border-color:var(--ink)">Все номера</a>
+          </div>
+        </div>
+        <div class="room-rail-visual" style="background-image:linear-gradient(180deg, rgba(20,16,12,0.12), rgba(20,16,12,0.35)), url('/media/room-rail')"></div>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<section class="section" id="promo">
+  <div class="container promo-section">
+    <div class="promo-section-copy">
+      <div class="section-label">Специальное предложение</div>
+      <h2 class="section-title">Промокод −30%</h2>
+      <p class="section-lead">Одноразовый код <strong>EARTH30</strong> — скидка 30% на бронирование. Применяется один раз, не суммируется с другими акциями.</p>
+      <a class="btn btn-gold" href="/rooms">Забронировать со скидкой</a>
+    </div>
+    <%- include('../partials/promo-ticket') %>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-label">Удобства</div>
+    <h2 class="section-title">Всё для спокойного отдыха</h2>
+    <div class="facilities mt-2">
+      <div class="facility"><h3>Wi‑Fi</h3><p>Высокоскоростной интернет во всех номерах.</p></div>
+      <div class="facility"><h3>Ресепшен</h3><p>Круглосуточное заселение и помощь гостям.</p></div>
+      <div class="facility"><h3>Сервис</h3><p>Уборка номеров и заявки на обслуживание.</p></div>
+      <div class="facility"><h3>Комфорт</h3><p>Климат-контроль и удобства в каждом номере.</p></div>
+      <div class="facility"><h3>Безопасность</h3><p>Защита данных гостей и контроль доступа персонала.</p></div>
+      <div class="facility"><h3>Оплата</h3><p>Карта, СБП, наличные и онлайн-предоплата.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="explore-band" style="background-image:linear-gradient(rgba(15,12,10,0.55), rgba(15,12,10,0.55)), url('/media/explore')">
+  <div>
+    <div class="section-label" style="color:var(--gold)">Explore</div>
+    <h2>Откройте Life on Earth</h2>
+    <p class="hero-lead">Четыре категории номеров — от стандарта до делюкс.</p>
+    <a class="btn btn-gold" href="/auth/register">Создать аккаунт гостя</a>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

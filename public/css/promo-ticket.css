@@ -1,0 +1,341 @@
+/* Билет-промокод — спокойные тона */
+
+.promo-section {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2.5rem;
+  align-items: center;
+}
+
+.promo-section-copy .section-title {
+  max-width: 14ch;
+}
+
+.ticket-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 1rem 0 2rem;
+}
+
+.card[role="button"] {
+  cursor: pointer;
+}
+
+.card[role="button"]:focus-visible {
+  outline: 2px solid var(--gold, #b08a4f);
+  outline-offset: 4px;
+}
+
+.card.is-used {
+  opacity: 0.72;
+  cursor: default;
+  filter:
+    drop-shadow(0 2px 1px #1f1c1914)
+    drop-shadow(0 6px 8px #1f1c1910);
+  animation: none;
+  transform: none;
+}
+
+.card {
+  --width: 180px;
+  --height: 320px;
+  --perforation-size: 12px;
+  --cutouts-adjust: 70px;
+
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 1rem;
+  grid-template-areas:
+    "header"
+    "body"
+    "footer";
+
+  width: var(--width);
+  height: var(--height);
+  padding: var(--perforation-size) 0;
+
+  font-family: "Manrope", "Segoe UI", sans-serif;
+  font-size: 1rem;
+  user-select: none;
+  overflow: hidden;
+
+  filter:
+    drop-shadow(0 2px 1px #1f1c1920)
+    drop-shadow(0 4px 3px #1f1c1920)
+    drop-shadow(0 10px 9px #1f1c1918)
+    drop-shadow(0 20px 20px #1f1c1915)
+    drop-shadow(0 40px 40px #1f1c1910);
+  animation: ticket-hover 3s ease infinite;
+  will-change: transform, filter;
+}
+
+@keyframes ticket-hover {
+  50% {
+    filter:
+      drop-shadow(0 4px 3px #1f1c1912)
+      drop-shadow(0 6px 6px #1f1c1912)
+      drop-shadow(0 16px 14px #1f1c1910)
+      drop-shadow(0 30px 28px #1f1c190c)
+      drop-shadow(0 60px 60px #1f1c1908);
+    transform: translateY(-7px) scale(1.02);
+  }
+}
+
+.card .filter {
+  position: absolute;
+}
+
+.card .bg {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: #f7f3ee;
+  filter: url(#bump);
+  mask:
+    radial-gradient(
+      circle at 50% 0,
+      #fff0 calc(var(--perforation-size) - 5px),
+      #000 calc(var(--perforation-size) - 4px)
+    ),
+    radial-gradient(
+      circle at 50% 100%,
+      #fff0 calc(var(--perforation-size) - 5px),
+      #000 calc(var(--perforation-size) - 4px)
+    ),
+    radial-gradient(circle 8px at left center, #000 98%, #0000 100%),
+    radial-gradient(circle 8px at right center, #000 98%, #0000 100%),
+    repeating-linear-gradient(
+      90deg,
+      #000 10px,
+      #000 15px,
+      #0000 16px,
+      #0000 24px
+    );
+
+  mask-repeat: repeat-x, repeat-x, no-repeat, no-repeat, repeat-x;
+
+  mask-size:
+    calc(var(--perforation-size) * 2) 100%,
+    calc(var(--perforation-size) * 2) 100%,
+    16px 16px,
+    16px 16px,
+    10px 2px;
+
+  mask-position:
+    calc(0.5 * var(--perforation-size)) top,
+    calc(0.5 * var(--perforation-size)) bottom,
+    left var(--cutouts-adjust),
+    right var(--cutouts-adjust),
+    0 calc(var(--cutouts-adjust) + 7px);
+
+  mask-composite: intersect, exclude, add, add;
+}
+
+/* Спокойный «голографик»: крем, шампань, мягкий шалфей */
+.card .holographic {
+  background-image:
+    linear-gradient(to bottom, #f6f1eaee, 88%, #cbb79a55),
+    conic-gradient(
+      at 60% 50%,
+      #ebe3d6,
+      #d8cbb8,
+      #c5d0c0,
+      #e8dfd0,
+      #b8c4c8,
+      #e6dcc8,
+      #b08a4f55,
+      #d8cbb8,
+      #ebe3d6,
+      #c5d0c0,
+      #e8dfd0,
+      #b8c4c8,
+      #ebe3d6
+    );
+}
+
+.card .holographic::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 70% 20%, #b08a4f33, transparent 55%),
+    repeating-radial-gradient(
+      circle at 30% 80%,
+      #fffcf8,
+      #e8dfd0 48px,
+      #ebe3d6 150px
+    );
+  mix-blend-mode: soft-light;
+}
+
+.card .holographic::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    to bottom,
+    #b08a4f22,
+    #c5d0c044,
+    #d8cbb844,
+    #b08a4f22
+  );
+  mix-blend-mode: soft-light;
+  animation: ticket-bg-pos 3s ease-in-out infinite alternate;
+  background-position: 0 0;
+  background-size: 100% 300%;
+  background-repeat: repeat;
+}
+
+@keyframes ticket-bg-pos {
+  to {
+    background-position: 0 500px;
+  }
+}
+
+.card .header {
+  position: relative;
+  grid-area: header;
+  margin: 0 8px;
+  text-align: center;
+  z-index: 1;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 2.35rem;
+  letter-spacing: 0.12em;
+  color: #1f1c19cc;
+  text-shadow: 0 1px 0 #fffcf888;
+}
+
+.card .body {
+  grid-area: body;
+  margin: 0 1em;
+  padding: 0.5em;
+  font-weight: 400;
+  z-index: 1;
+  color: #4a453f;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.card .body em {
+  font-style: italic;
+  color: #8f6d38;
+}
+
+.card .body .code {
+  display: inline-block;
+  margin-top: 0.35rem;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.35rem;
+  letter-spacing: 0.08em;
+  color: #1f1c19;
+  font-weight: 600;
+}
+
+.card .body .ticket-example {
+  margin-top: 0.45rem;
+  font-size: 0.72rem;
+  line-height: 1.3;
+  color: #8f6d38;
+  letter-spacing: 0.02em;
+}
+
+.card .footer {
+  grid-area: footer;
+  z-index: 1;
+  margin: 0 1em 1em 1em;
+}
+
+.card .number {
+  margin-bottom: 0.75rem;
+  text-align: center;
+  border-radius: 999px 0;
+  color: #1f1c19;
+  font-weight: 400;
+}
+
+.card .number .bold {
+  font-weight: 700;
+  color: #8f6d38;
+}
+
+.card .barcode {
+  justify-self: center;
+  width: 0;
+  height: 32px;
+  box-shadow:
+    0px 0 0 1px #1f1c19,
+    5px 0 0 1px #1f1c19,
+    7px 0 0 1px #1f1c19,
+    11px 0 0 1px #1f1c19,
+    15px 0 0 1px #1f1c19,
+    16px 0 0 1px #1f1c19,
+    22px 0 0 1px #1f1c19,
+    27px 0 0 1px #1f1c19,
+    30px 0 0 1px #1f1c19,
+    35px 0 0 1px #1f1c19,
+    36px 0 0 1px #1f1c19,
+    39px 0 0 1px #1f1c19,
+    43px 0 0 1px #1f1c19,
+    47px 0 0 1px #1f1c19,
+    50px 0 0 1px #1f1c19,
+    55px 0 0 1px #1f1c19,
+    59px 0 0 1px #1f1c19,
+    60px 0 0 1px #1f1c19,
+    64px 0 0 1px #1f1c19,
+    69px 0 0 1px #1f1c19,
+    70px 0 0 1px #1f1c19,
+    74px 0 0 1px #1f1c19;
+  transform: translateX(37px);
+}
+
+.card .symbol {
+  position: absolute;
+  top: 1.3em;
+  right: 0;
+  rotate: 185deg;
+  font-size: 1.1em;
+  color: #8f6d38;
+  line-height: 0.5;
+  opacity: 0.35;
+}
+
+.card .notes {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font-size: 4.5rem;
+  color: #d8cbb8;
+  mix-blend-mode: multiply;
+  opacity: 0.35;
+  transform: translateY(20%);
+  z-index: 1;
+  pointer-events: none;
+  letter-spacing: 0.15em;
+}
+
+.card .notes:nth-child(2) {
+  transform: translateY(40%);
+}
+
+.card .notes:nth-child(3) {
+  transform: translateY(60%);
+}
+
+@media (max-width: 720px) {
+  .promo-section {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+
+  .promo-section-copy .section-title,
+  .promo-section-copy .section-lead {
+    margin-inline: auto;
+  }
+
+  .form-panel.wide {
+    grid-template-columns: 1fr !important;
+  }
+}

@@ -1,0 +1,19 @@
+<%- include('../../partials/head') %>
+<div class="admin-shell">
+  <aside class="admin-nav">
+    <a class="logo" href="/admin">Life on <span style="color:var(--gold)">Earth</span></a>
+    <a href="/admin">Дашборд</a>
+    <a href="/admin/rooms">Номера</a>
+    <a href="/admin/bookings">Бронирования</a>
+    <a href="/admin/guests">Гости</a>
+    <a href="/admin/users">Пользователи</a>
+    <a href="/admin/audit">Аудит</a>
+    <a href="/" style="margin-top:1.5rem">На сайт</a>
+    <form action="/auth/logout" method="post" style="margin-top:0.5rem">
+      <button class="btn btn-gold btn-sm" type="submit" style="width:100%">Выйти</button>
+    </form>
+  </aside>
+  <main class="admin-main">
+    <% if (flash) { %>
+      <div class="flash flash-<%= flash.type %>" data-autohide="5000" style="margin:0 0 1rem;width:auto"><%= flash.message %></div>
+    <% } %>

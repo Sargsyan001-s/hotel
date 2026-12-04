@@ -1,0 +1,86 @@
+<%- include('./partials/shell-start') %>
+<h1>Пользователи системы</h1>
+<form method="post" action="/panel/users" class="admin-form mt-1" style="display:grid;gap:0.6rem;max-width:420px;margin-bottom:1.5rem">
+  <input name="login" placeholder="Логин" required>
+  <input name="last_name" placeholder="Фамилия" required>
+  <input name="first_name" placeholder="Имя" required>
+  <input name="middle_name" placeholder="Отчество">
+  <input name="password" type="password" placeholder="Пароль" required>
+  <select name="role_id" required>
+    <% roles.forEach(r => { %><option value="<%= r.role_id %>"><%= r.name %></option><% }) %>
+  </select>
+  <button class="btn btn-gold" type="submit">Создать</button>
+</form>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>ID</th><th>Логин</th><th>ФИО</th><th>Роль</th><th>Доступ</th><th></th></tr></thead>
+    <tbody>
+      <% users.forEach(u => { %>
+        <tr>
+          <td><%= u.user_id %></td>
+          <td><%= u.login %></td>
+          <td><%= u.last_name %> <%= u.first_name %></td>
+          <td>
+            <form method="post" action="/panel/users/<%= u.user_id %>/role" style="display:flex;gap:0.35rem;align-items:center">
+              <select name="role_id">
+                <% roles.forEach(r => { %>
+                  <option value="<%= r.role_id %>" <%= r.name === u.role_name ? 'selected' : '' %>><%= r.name %></option>
+                <% }) %>
+              </select>
+              <button class="btn btn-sm" type="submit">Назначить</button>
+            </form>
+          </td>
+          <td>
+            <%= u.is_active ? 'открыт' : 'закрыт' %>
+            <% if (!u.is_active && u.block_reason) { %><div class="muted"><%= u.block_reason %></div><% } %>
+          </td>
+          <td>
+            <% if (u.is_active) { %>
+              <form method="post" action="/panel/users/<%= u.user_id %>/block" style="display:flex;gap:0.4rem;align-items:center">
+                <input name="reason" placeholder="Почему закрыть" required maxlength="500" style="min-width:180px">
+                <button class="btn btn-sm" type="submit">Закрыть</button>
+              </form>
+            <% } else { %>
+              <form method="post" action="/panel/users/<%= u.user_id %>/unblock">
+                <button class="btn btn-gold btn-sm" type="submit">Открыть</button>
+              </form>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+
+<h2 style="font-size:1.5rem;margin-top:2rem">Доступ гостей к сайту</h2>
+<p class="muted">Причина уходит гостю при следующем входе: он видит, почему сайт закрыт, и куда написать в поддержку.</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Логин</th><th>ФИО</th><th>Доступ</th><th></th></tr></thead>
+    <tbody>
+      <% (guests || []).forEach(g => { %>
+        <tr>
+          <td><%= g.login %></td>
+          <td><%= g.last_name %> <%= g.first_name %></td>
+          <td>
+            <%= g.is_active ? 'открыт' : 'закрыт' %>
+            <% if (!g.is_active && g.block_reason) { %><div class="muted"><%= g.block_reason %></div><% } %>
+          </td>
+          <td>
+            <% if (g.is_active) { %>
+              <form method="post" action="/panel/users/guests/<%= g.guest_id %>/block" style="display:flex;gap:0.4rem;align-items:center">
+                <input name="reason" placeholder="Почему закрыть сайт" required maxlength="500" style="min-width:220px">
+                <button class="btn btn-sm" type="submit">Закрыть сайт</button>
+              </form>
+            <% } else { %>
+              <form method="post" action="/panel/users/guests/<%= g.guest_id %>/unblock">
+                <button class="btn btn-gold btn-sm" type="submit">Открыть сайт</button>
+              </form>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('./partials/shell-end') %>

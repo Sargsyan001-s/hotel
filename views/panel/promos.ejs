@@ -1,0 +1,67 @@
+<%- include('./partials/shell-start') %>
+<h1>Промокоды</h1>
+<p class="muted">Создание акций и скидок по категориям номеров.</p>
+
+<form method="post" action="/panel/promos" class="admin-form-card">
+  <label>
+    <span>Код</span>
+    <input name="code" placeholder="EARTH30" required autocomplete="off">
+  </label>
+  <label>
+    <span>Тип скидки</span>
+    <select name="discount_type">
+      <option value="процент">процент</option>
+      <option value="фикс">фикс (₽)</option>
+    </select>
+  </label>
+  <label>
+    <span>Значение</span>
+    <input name="discount_value" type="number" step="0.01" placeholder="30" required>
+  </label>
+  <label>
+    <span>Начало</span>
+    <input name="start_date" type="text" class="date-ru" data-date-mode="filter" required placeholder="дд.мм.гггг">
+  </label>
+  <label>
+    <span>Окончание</span>
+    <input name="end_date" type="text" class="date-ru" data-date-mode="filter" required placeholder="дд.мм.гггг">
+  </label>
+  <label>
+    <span>Лимит использований</span>
+    <input name="usage_limit" type="number" value="50" placeholder="50">
+  </label>
+  <label>
+    <span>Категория</span>
+    <select name="category_id">
+      <option value="">Все категории</option>
+      <% categories.forEach(c => { %><option value="<%= c.category_id %>"><%= c.name %></option><% }) %>
+    </select>
+  </label>
+  <button class="btn btn-gold" type="submit">Создать</button>
+</form>
+
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Код</th><th>Скидка</th><th>Период</th><th>Использовано</th><th>Категория</th></tr></thead>
+    <tbody>
+      <% promos.forEach(p => { %>
+        <tr>
+          <td><strong><%= p.code %></strong></td>
+          <td>
+            <% if (p.discount_type === 'процент') { %>−<%= p.discount_value %>%
+            <% } else { %>−<%= Number(p.discount_value).toLocaleString('ru-RU') %> ₽<% } %>
+          </td>
+          <td>
+            <%= formatDate(p.start_date) %>
+            —
+            <%= formatDate(p.end_date) %>
+          </td>
+          <td><%= p.times_used %> / <%= p.usage_limit %></td>
+          <td><%- include('../partials/category-badge', { name: p.category_name || 'все' }) %></td>
+        </tr>
+      <% }) %>
+      <% if (!promos.length) { %><tr><td colspan="5">Промокодов пока нет</td></tr><% } %>
+    </tbody>
+  </table>
+</div>
+<%- include('./partials/shell-end') %>

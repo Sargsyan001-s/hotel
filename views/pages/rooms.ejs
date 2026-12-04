@@ -1,0 +1,140 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="section-label">Номерной фонд</div>
+    <h1>Номера Life on Earth</h1>
+    <p class="section-lead">Выберите категорию и даты — сразу видно, что свободно.</p>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <form id="room-search" method="get" action="/rooms" class="room-search">
+      <div class="room-search-grid room-search-grid-with-q">
+        <label class="room-search-field room-search-q">
+          <span>Поиск</span>
+          <input type="search" name="q" value="<%= filters.q || '' %>" placeholder="Категория, № номера или описание" autocomplete="off">
+        </label>
+        <label class="room-search-field">
+          <span>Категория</span>
+          <select name="category_id">
+            <option value="">Все</option>
+            <% (categories || []).forEach(c => { %>
+              <option value="<%= c.category_id %>" <%= String(filters.category_id) === String(c.category_id) ? 'selected' : '' %>><%= c.name %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label class="room-search-field">
+          <span>Заезд</span>
+          <input type="text" class="date-ru" data-date-mode="stay" name="check_in" value="<%= formatDate(filters.check_in) %>" placeholder="дд.мм.гггг">
+        </label>
+        <label class="room-search-field">
+          <span>Выезд</span>
+          <input type="text" class="date-ru" data-date-mode="stay" name="check_out" value="<%= formatDate(filters.check_out) %>" placeholder="дд.мм.гггг">
+        </label>
+        <div class="room-search-actions">
+          <button class="btn btn-gold" type="submit">Найти</button>
+          <a class="room-search-reset" href="/rooms">Сбросить</a>
+        </div>
+      </div>
+      <p class="room-search-note<%= (typeof filterError !== 'undefined' && filterError) ? ' is-error' : '' %>" id="room-search-note">
+        <%= (typeof filterError !== 'undefined' && filterError) ? filterError : 'Поиск по тексту, категории и датам. Если указать обе даты — только свободные номера.' %>
+      </p>
+    </form>
+
+    <% if (typeof dbError !== 'undefined' && dbError) { %>
+      <p class="muted">Нет связи с БД или не применён server_logic.sql.</p>
+    <% } else { %>
+      <p class="room-search-meta">
+        <% if (!(rooms || []).length) { %>
+          По выбранным условиям номеров нет. Измените категорию или даты.
+        <% } else { %>
+          <% const n = rooms.length; const n10 = n % 10; const n100 = n % 100; %>
+          <%= n %> <%= (n10 === 1 && n100 !== 11) ? 'номер' : (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14) ? 'номера' : 'номеров') %>
+          <% if (filters.q) { %> · «<%= filters.q %>»<% } %>
+          <% if (filters.check_in && filters.check_out && !(typeof filterError !== 'undefined' && filterError)) { %>
+            · свободно <%= formatDate(filters.check_in) %> — <%= formatDate(filters.check_out) %>
+          <% } %>
+        <% } %>
+      </p>
+    <% } %>
+    <div class="grid-rooms">
+      <% rooms.forEach(room => { %>
+        <%
+          const blocked = ['заблокирован', 'на_ремонте'].includes(room.status);
+          const bg = room.image_code ? '/media/' + room.image_code : '/media/category-standard';
+          const price = room.current_tariff || room.base_price || room.price_per_day;
+          const dateQuery = (filters.check_in && filters.check_out && !(typeof filterError !== 'undefined' && filterError))
+            ? ('?check_in=' + encodeURIComponent(filters.check_in) + '&check_out=' + encodeURIComponent(filters.check_out))
+            : '';
+        %>
+        <article class="room-item">
+          <div class="room-item-media" style="background-image:url('<%= bg %>')"></div>
+          <div class="room-item-body">
+            <div class="meta">
+              <span class="badge">№ <%= room.room_number %></span>
+              <% if (blocked) { %><span class="badge badge-block"><%= room.status %></span>
+              <% } else { %><span class="badge badge-ok"><%= room.status %></span><% } %>
+            </div>
+            <h3><%= room.category_name %></h3>
+            <% if (room.description) { %>
+              <p class="room-item-desc"><%= room.description %></p>
+            <% } %>
+            <div class="meta">
+              <strong><%= price ? Number(price).toLocaleString('ru-RU') + ' ₽ / сутки' : 'Тариф уточняется' %></strong>
+            </div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+              <a class="btn btn-ghost btn-sm" style="color:var(--ink);border-color:var(--ink)" href="/rooms/<%= room.room_id %><%= dateQuery %>">Подробнее</a>
+              <% if (!blocked) { %>
+                <a class="btn btn-gold btn-sm" href="<%= guest ? '/book/' + room.room_id + dateQuery : '/booking' %>">Бронь</a>
+              <% } %>
+            </div>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<script>
+  (function () {
+    const form = document.getElementById('room-search');
+    if (!form) return;
+    const checkIn = form.querySelector('[name="check_in"]');
+    const checkOut = form.querySelector('[name="check_out"]');
+    const note = document.getElementById('room-search-note');
+    const today = new Date();
+    const todayIso = [
+      today.getFullYear(),
+      String(today.getMonth() + 1).padStart(2, '0'),
+      String(today.getDate()).padStart(2, '0')
+    ].join('-');
+    form.addEventListener('submit', (e) => {
+      const innRaw = (checkIn.value || '').trim();
+      const outRaw = (checkOut.value || '').trim();
+      const inn = innRaw && window.dateToIso ? window.dateToIso(innRaw) : innRaw;
+      const out = outRaw && window.dateToIso ? window.dateToIso(outRaw) : outRaw;
+      let message = '';
+      if ((innRaw && !outRaw) || (!innRaw && outRaw)) {
+        message = 'Укажите и заезд, и выезд — или оставьте обе даты пустыми.';
+      } else if (innRaw && !inn) {
+        message = 'Заезд: укажите дату в формате дд.мм.гггг.';
+      } else if (outRaw && !out) {
+        message = 'Выезд: укажите дату в формате дд.мм.гггг.';
+      } else if (inn && out && out <= inn) {
+        message = 'Дата выезда должна быть позже заезда.';
+      } else if (inn && inn < todayIso) {
+        message = 'Дата заезда не может быть раньше сегодня.';
+      }
+      if (!message) return;
+      e.preventDefault();
+      if (note) {
+        note.textContent = message;
+        note.classList.add('is-error');
+      }
+    });
+  })();
+</script>
+<%- include('../partials/footer') %>

@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: life-on-earth-hotel
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm run db:cloud && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: FIELD_SECRET
+        generateValue: true

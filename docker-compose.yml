@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: life_on_earth_db
+    environment:
+      POSTGRES_DB: life_on_earth
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - loe_pgdata:/var/lib/postgresql/data
+
+volumes:
+  loe_pgdata:

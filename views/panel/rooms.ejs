@@ -1,0 +1,92 @@
+<%- include('./partials/shell-start') %>
+<%
+  const f = (typeof filters !== 'undefined' && filters) ? filters : { q: '', status: '', category_id: '' };
+  const statuses = (typeof allowedStatuses !== 'undefined' && allowedStatuses) ? allowedStatuses : [];
+  const hotel = typeof isHotelAdmin !== 'undefined' && isHotelAdmin;
+  const allStatuses = ['доступен','занят','требует_уборки','заблокирован','на_ремонте'];
+%>
+<h1>Номера</h1>
+<p class="muted">
+  <% if (hotel) { %>
+    Управление номерным фондом: блок, ремонт и ручная правка статусов. Операционный цикл на стойке — автоматом при заезде/выезде.
+  <% } else { %>
+    Только просмотр. Статусы на смене сами: <strong>заезд → занят</strong>, <strong>выезд → требует уборки</strong>, горничная после уборки → <strong>доступен</strong>. Блок и ремонт — администратор отеля.
+  <% } %>
+</p>
+
+<form method="get" action="/panel/rooms" class="panel-filter-card">
+  <label>
+    <span>Поиск</span>
+    <input name="q" value="<%= f.q || '' %>" placeholder="№ или категория" autocomplete="off">
+  </label>
+  <label>
+    <span>Категория</span>
+    <select name="category_id">
+      <option value="">Все</option>
+      <% (categories || []).forEach(c => { %>
+        <option value="<%= c.category_id %>" <%= String(f.category_id) === String(c.category_id) ? 'selected' : '' %>><%= c.name %></option>
+      <% }) %>
+    </select>
+  </label>
+  <label>
+    <span>Статус</span>
+    <select name="status">
+      <option value="">Все</option>
+      <% allStatuses.forEach(s => { %>
+        <option value="<%= s %>" <%= f.status === s ? 'selected' : '' %>><%= s %></option>
+      <% }) %>
+    </select>
+  </label>
+  <div class="panel-filter-actions">
+    <button class="btn btn-gold btn-sm" type="submit">Отобрать</button>
+    <% if (f.q || f.status || f.category_id) { %><a class="btn btn-sm" href="/panel/rooms">Сбросить</a><% } %>
+  </div>
+</form>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>№</th>
+        <th>Категория</th>
+        <th>Тариф</th>
+        <th>Статус</th>
+        <% if (hotel) { %><th>Сменить</th><% } else { %><th>Источник</th><% } %>
+      </tr>
+    </thead>
+    <tbody>
+      <% rooms.forEach(r => { %>
+        <tr class="<%= (!hotel && (r.status === 'заблокирован' || r.status === 'на_ремонте')) ? 'room-row--locked' : '' %>">
+          <td><span class="room-num"><%= r.room_number %></span></td>
+          <td><%- include('../partials/category-badge', { name: r.category_name }) %></td>
+          <td><strong style="font-variant-numeric:lining-nums tabular-nums"><%= Number(r.current_tariff || r.base_price).toLocaleString('ru-RU') %>&nbsp;₽</strong></td>
+          <td><%- include('../partials/room-status', { status: r.status }) %></td>
+          <td>
+            <% if (hotel) { %>
+              <form method="post" action="/panel/rooms/<%= r.room_id %>/status" class="room-status-form">
+                <select name="status">
+                  <% (statuses.length ? statuses : allStatuses).forEach(s => { %>
+                    <option value="<%= s %>" <%= r.status === s ? 'selected' : '' %>><%= s %></option>
+                  <% }) %>
+                </select>
+                <button class="btn btn-gold btn-sm" type="submit">OK</button>
+              </form>
+            <% } else if (r.status === 'заблокирован' || r.status === 'на_ремонте') { %>
+              <span class="room-lock-hint">Фонд · адм. отеля</span>
+            <% } else if (r.status === 'занят') { %>
+              <span class="room-auto-hint">авто · заезд</span>
+            <% } else if (r.status === 'требует_уборки') { %>
+              <span class="room-auto-hint">авто · выезд</span>
+            <% } else if (r.status === 'доступен') { %>
+              <span class="room-auto-hint">авто · после уборки</span>
+            <% } else { %>
+              <span class="room-auto-hint">авто</span>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+      <% if (!rooms.length) { %><tr><td colspan="5">По фильтру номеров нет</td></tr><% } %>
+    </tbody>
+  </table>
+</div>
+<%- include('./partials/shell-end') %>

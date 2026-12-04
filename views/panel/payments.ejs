@@ -1,0 +1,37 @@
+<%- include('./partials/shell-start') %>
+<h1>Платежи</h1>
+<p class="muted">
+  <% if (user.role === 'Администратор отеля') { %>
+    Контроль оплат и кассы (наличные, карта, СБП, онлайн). Финансовые сводки — в разделе «Отчёты».
+  <% } else { %>
+    Приём и просмотр оплат на ресепшене: наличные, карта, СБП, онлайн.
+  <% } %>
+</p>
+<form method="get" action="/panel/payments" style="display:flex;gap:0.5rem;flex-wrap:wrap;margin:1rem 0">
+  <input name="q" placeholder="Номер брони" value="<%= typeof q !== 'undefined' ? q : '' %>">
+  <select name="method">
+    <option value="">Все способы</option>
+    <% ['наличные','карта','СБП','онлайн'].forEach(m => { %>
+      <option value="<%= m %>" <%= typeof method !== 'undefined' && method === m ? 'selected' : '' %>><%= m %></option>
+    <% }) %>
+  </select>
+  <button class="btn btn-gold btn-sm" type="submit">Найти</button>
+</form>
+<%- include('../partials/fresh-legend') %>
+<div class="table-wrap mt-1">
+  <table>
+    <thead><tr><th>Дата</th><th>Бронь</th><th>Сумма</th><th>Способ</th><th>Тип</th></tr></thead>
+    <tbody>
+      <% payments.forEach(p => { %>
+        <tr class="<%= freshRowClass(p.payment_date) %>">
+          <td><%= typeof moscowStamp === 'function' ? moscowStamp(p.payment_date) : (p.payment_date && p.payment_date.toISOString ? p.payment_date.toISOString().replace('T',' ').slice(0,19) : p.payment_date) %></td>
+          <td><%= p.booking_number %></td>
+          <td><%= Number(p.amount).toLocaleString('ru-RU') %> ₽</td>
+          <td><%- include('../partials/pay-method', { method: p.method }) %></td>
+          <td><%- include('../partials/pay-type', { type: p.type }) %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('./partials/shell-end') %>

@@ -1,0 +1,11 @@
+<%
+  const raw = String(typeof status !== 'undefined' ? status : '').trim();
+  const key = raw.toLowerCase();
+  let cls = 'room-status--other';
+  if (key === 'доступен') cls = 'room-status--free';
+  else if (key === 'занят') cls = 'room-status--busy';
+  else if (key === 'требует_уборки') cls = 'room-status--clean';
+  else if (key === 'заблокирован') cls = 'room-status--block';
+  else if (key === 'на_ремонте') cls = 'room-status--repair';
+%>
+<span class="room-status <%= cls %>"><%= raw || '—' %></span>

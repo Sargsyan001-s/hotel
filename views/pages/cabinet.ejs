@@ -1,0 +1,302 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="section-label">Личный кабинет</div>
+    <h1>Здравствуйте, <%= guest.name %></h1>
+    <p class="section-lead">Брони, скидки, остаток к оплате на месте и услуги.</p>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.5rem">
+      <a class="btn btn-gold" href="/rooms">Новое бронирование</a>
+      <a class="btn btn-ghost" style="color:var(--ink);border-color:var(--ink)" href="#password">Сменить пароль</a>
+    </div>
+
+    <% const s = (typeof stats !== 'undefined' && stats) ? stats : { bookings: 0, purchases: 0, paidTotal: 0, discountsUsed: 0, avgDiscountPercent: 0 }; %>
+    <% const purchaseList = (typeof purchases !== 'undefined' && purchases) ? purchases : []; %>
+    <% const discountList = (typeof discounts !== 'undefined' && discounts) ? discounts : []; %>
+    <% const charts = (typeof chartData !== 'undefined' && chartData) ? chartData : { purchases: { labels: [], amounts: [], counts: [] }, discounts: { labels: [], percents: [], codes: [] } }; %>
+
+    <h2 style="font-size:1.35rem;margin-bottom:0.75rem">Статистика</h2>
+    <div class="stat-grid cabinet-stat-grid">
+      <div class="stat"><span>Бронирований</span><strong><%= s.bookings %></strong></div>
+      <div class="stat"><span>Покупок</span><strong><%= s.purchases %></strong></div>
+      <div class="stat"><span>Оплачено</span><strong class="stat-money"><%= Number(s.paidTotal).toLocaleString('ru-RU') %> ₽</strong></div>
+      <div class="stat"><span>Ср. скидка</span><strong><%= s.avgDiscountPercent || 0 %>%</strong></div>
+    </div>
+
+    <div class="cabinet-charts">
+      <article class="chart-card">
+        <header class="chart-card-head">
+          <h3>Покупки</h3>
+          <p>Сумма оплат по дням</p>
+        </header>
+        <div class="chart-stage">
+          <canvas id="chart-purchases" aria-label="График покупок"></canvas>
+          <% if (!charts.purchases.labels.length) { %>
+            <p class="chart-empty">Пока нет оплат — график появится после первой покупки</p>
+          <% } %>
+        </div>
+      </article>
+      <article class="chart-card">
+        <header class="chart-card-head">
+          <h3>Скидки</h3>
+          <p>Процент и суммы до / после скидки</p>
+        </header>
+        <div class="chart-stage">
+          <canvas id="chart-discounts" aria-label="График скидок"></canvas>
+          <% if (!charts.discounts.labels.length) { %>
+            <p class="chart-empty">Скидок ещё не было</p>
+          <% } %>
+        </div>
+      </article>
+    </div>
+
+    <details class="cabinet-details">
+      <summary>Детали покупок и скидок</summary>
+      <div class="cabinet-details-grid">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Когда</th>
+                <th>Бронь</th>
+                <th>Сумма</th>
+                <th>Способ</th>
+                <th>Скидка</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (!purchaseList.length) { %>
+                <tr><td colspan="5">Покупок пока нет</td></tr>
+              <% } %>
+              <% purchaseList.forEach(p => { %>
+                <tr>
+                  <td><%= formatDateTime(p.payment_date) %></td>
+                  <td><a href="/cabinet/bookings/<%= p.booking_id %>"><%= p.booking_number %></a></td>
+                  <td><%= Number(p.amount).toLocaleString('ru-RU') %> ₽</td>
+                  <td><%= p.method || '—' %></td>
+                  <td>
+                    <% if (p.promo_code && p.discount_type === 'процент') { %>
+                      <%= p.promo_code %> · −<%= p.discount_value %>%
+                    <% } else if (p.promo_code) { %>
+                      <%= p.promo_code %> · −<%= Number(p.discount_value).toLocaleString('ru-RU') %> ₽
+                    <% } else { %>—<% } %>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Когда</th>
+                <th>Бронь</th>
+                <th>Промокод</th>
+                <th>Без скидки</th>
+                <th>Скидка</th>
+                <th>Со скидкой</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (!discountList.length) { %>
+                <tr><td colspan="6">Скидок ещё не было</td></tr>
+              <% } %>
+              <% discountList.forEach(d => { %>
+                <tr>
+                  <td><%= formatDateTime(d.when) %></td>
+                  <td><%= d.booking_number %></td>
+                  <td><%= d.promo_code %></td>
+                  <td><%= Number(d.before || 0).toLocaleString('ru-RU') %> ₽</td>
+                  <td>
+                    <% if (d.percent != null) { %>−<%= d.percent %>% · <% } %>
+                    −<%= Number(d.amount || 0).toLocaleString('ru-RU') %> ₽
+                  </td>
+                  <td><strong><%= Number(d.after || 0).toLocaleString('ru-RU') %> ₽</strong></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <%
+      const f = (typeof filters !== 'undefined' && filters) ? filters : { q: '', month: '', from: '', to: '', sort: 'check_in_desc' };
+      const months = (typeof monthOptions !== 'undefined' && monthOptions) ? monthOptions : [];
+      const today = (typeof todayIso !== 'undefined' && todayIso) ? todayIso : new Date().toISOString().slice(0, 10);
+      const monthNames = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+      const hasFilters = Boolean(f.q || f.month || f.from || f.to || (f.sort && f.sort !== 'check_in_desc'));
+      function monthLabel(ym) {
+        const [y, m] = String(ym).split('-');
+        const idx = Number(m) - 1;
+        return (monthNames[idx] || m) + ' ' + y;
+      }
+    %>
+    <div class="cabinet-bookings-head">
+      <h2 style="font-size:1.35rem;margin:0">Мои бронирования</h2>
+    </div>
+    <form method="get" action="/cabinet" class="cabinet-filters" id="cabinet-filters">
+      <label class="cabinet-filter-field">
+        <span>Поиск</span>
+        <input type="search" name="q" value="<%= f.q || '' %>" placeholder="Бронь, номер, статус, промокод" autocomplete="off">
+      </label>
+      <label class="cabinet-filter-field">
+        <span>Месяц заезда</span>
+        <select name="month">
+          <option value="">Все месяцы</option>
+          <% months.forEach(m => { %>
+            <option value="<%= m %>" <%= f.month === m ? 'selected' : '' %>><%= monthLabel(m) %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label class="cabinet-filter-field">
+        <span>С даты</span>
+        <input type="text" class="date-ru" data-date-mode="filter" name="from" value="<%= formatDate(f.from) %>" placeholder="дд.мм.гггг">
+      </label>
+      <label class="cabinet-filter-field">
+        <span>По дату</span>
+        <input type="text" class="date-ru" data-date-mode="filter" name="to" value="<%= formatDate(f.to) %>" placeholder="дд.мм.гггг">
+      </label>
+      <label class="cabinet-filter-field">
+        <span>Сортировка</span>
+        <select name="sort">
+          <option value="check_in_desc" <%= f.sort === 'check_in_desc' ? 'selected' : '' %>>Заезд ↓ новые</option>
+          <option value="check_in_asc" <%= f.sort === 'check_in_asc' ? 'selected' : '' %>>Заезд ↑ старые</option>
+          <option value="check_out_desc" <%= f.sort === 'check_out_desc' ? 'selected' : '' %>>Выезд ↓</option>
+          <option value="check_out_asc" <%= f.sort === 'check_out_asc' ? 'selected' : '' %>>Выезд ↑</option>
+          <option value="created_desc" <%= f.sort === 'created_desc' ? 'selected' : '' %>>Создано ↓</option>
+          <option value="created_asc" <%= f.sort === 'created_asc' ? 'selected' : '' %>>Создано ↑</option>
+        </select>
+      </label>
+      <div class="cabinet-filter-actions">
+        <button class="btn btn-gold btn-sm" type="submit">Применить</button>
+        <% if (hasFilters) { %><a class="cabinet-search-reset" href="/cabinet">Сбросить</a><% } %>
+      </div>
+    </form>
+    <p class="muted" style="margin:0.55rem 0 0.75rem">
+      Показано: <%= bookings.length %>
+      <% if (f.q) { %> · «<%= f.q %>»<% } %>
+      <% if (f.month) { %> · <%= monthLabel(f.month) %><% } %>
+      <% if (f.from || f.to) { %> · <%= formatDate(f.from) || '…' %> → <%= formatDate(f.to) || '…' %><% } %>
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Бронь</th>
+            <th>Номер</th>
+            <th>Даты</th>
+            <th>Скидка</th>
+            <th>Без скидки</th>
+            <th>Со скидкой</th>
+            <th>Оплачено</th>
+            <th>Доплатить</th>
+            <th>Статус</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (!bookings.length) { %>
+            <tr><td colspan="10"><%= hasFilters ? 'По фильтру ничего не найдено' : 'Пока нет бронирований' %></td></tr>
+          <% } %>
+          <% bookings.forEach(b => { %>
+            <tr>
+              <td><%= b.booking_number %></td>
+              <td><%= b.room_number || '—' %> · <%= b.category_name || '—' %></td>
+              <td>
+                <%= formatDate(b.check_in_date) %>
+                →
+                <%= formatDate(b.check_out_date) %>
+              </td>
+              <td>
+                <% if (b.promo_code && Number(b.discountAmount) > 0) { %>
+                  <%= b.promo_code %>
+                  <% if (b.discountPercent != null) { %> · −<%= b.discountPercent %>%<% } %>
+                  <br><span class="muted">−<%= Number(b.discountAmount).toLocaleString('ru-RU') %> ₽</span>
+                <% } else if (b.promo_code) { %>
+                  <%= b.promo_code %>
+                <% } else { %>—<% } %>
+              </td>
+              <td><%= Number(b.priceBefore || b.price).toLocaleString('ru-RU') %> ₽</td>
+              <td><strong><%= Number(b.priceAfter != null ? b.priceAfter : b.price).toLocaleString('ru-RU') %> ₽</strong></td>
+              <td><%= Number(b.paid).toLocaleString('ru-RU') %> ₽</td>
+              <td><strong><%= Number(b.debt).toLocaleString('ru-RU') %> ₽</strong></td>
+              <td><span class="badge"><%= b.status %></span></td>
+              <td class="cabinet-row-actions">
+                <a class="btn btn-sm btn-gold" href="/cabinet/bookings/<%= b.booking_id %>">Открыть</a>
+                <% if (b.canRepeat) { %>
+                  <details class="repeat-booking">
+                    <summary>Повторить</summary>
+                    <form method="get" action="/book/<%= b.room_id %>" class="repeat-form" data-today="<%= today %>">
+                      <p class="repeat-hint">Тот же номер · только новые даты (не раньше сегодня)</p>
+                      <label>
+                        <span>Заезд</span>
+                        <input type="text" class="date-ru" data-date-mode="stay" name="check_in" required placeholder="дд.мм.гггг">
+                      </label>
+                      <label>
+                        <span>Выезд</span>
+                        <input type="text" class="date-ru" data-date-mode="stay" name="check_out" required placeholder="дд.мм.гггг">
+                      </label>
+                      <button class="btn btn-sm btn-gold" type="submit">К оформлению</button>
+                    </form>
+                  </details>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <section id="password" class="account-card">
+      <h2>Смена пароля</h2>
+      <p class="muted">Логин <strong><%= guest.login %></strong>. Сначала текущий пароль, затем новый дважды — так опечатка не закроет вход.</p>
+      <form method="post" action="/cabinet/password" class="account-form">
+        <label>
+          <span>Текущий пароль</span>
+          <input type="password" name="current_password" required autocomplete="current-password">
+        </label>
+        <label>
+          <span>Новый пароль</span>
+          <input type="password" name="new_password" required minlength="6" autocomplete="new-password">
+        </label>
+        <label>
+          <span>Повторите новый пароль</span>
+          <input type="password" name="confirm_password" required minlength="6" autocomplete="new-password">
+        </label>
+        <p class="field-hint">Не короче 6 символов и не совпадает с текущим.</p>
+        <button class="btn btn-gold" type="submit">Сохранить пароль</button>
+      </form>
+    </section>
+
+  </div>
+</section>
+
+<script>
+  window.__cabinetCharts = <%- JSON.stringify(charts) %>;
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
+<script src="/js/cabinet-charts.js" defer></script>
+<script>
+  document.querySelectorAll('.repeat-form').forEach((form) => {
+    const inn = form.querySelector('input[name="check_in"]');
+    const out = form.querySelector('input[name="check_out"]');
+    const today = form.dataset.today || '';
+    form.addEventListener('submit', (e) => {
+      const innIso = inn && window.dateToIso ? window.dateToIso(inn.value) : (inn?.value || '');
+      const outIso = out && window.dateToIso ? window.dateToIso(out.value) : (out?.value || '');
+      if (!innIso || !outIso || outIso <= innIso || (today && innIso < today)) {
+        e.preventDefault();
+        alert('Выберите новые даты в формате дд.мм.гггг: выезд позже заезда, заезд не раньше сегодня');
+      }
+    });
+  });
+</script>
+<%- include('../partials/footer') %>

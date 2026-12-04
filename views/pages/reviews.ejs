@@ -1,0 +1,301 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="section-label">Гости</div>
+    <h1>Отзывы</h1>
+  </div>
+</section>
+
+<section class="section reviews-page" style="padding-top:0">
+  <div class="container reviews-layout">
+    <form method="post" action="/reviews" class="review-compose">
+      <div class="review-compose-head">
+        <h2>Ваш отзыв</h2>
+        <p>Коротко и по делу — оценку и несколько слов о пребывании.</p>
+      </div>
+
+      <div class="review-compose-rating">
+        <span class="review-compose-label">Оценка</span>
+        <div class="star-picker" data-star-picker>
+          <% for (let i = 5; i >= 1; i -= 1) { %>
+            <input type="radio" id="rate-<%= i %>" name="rating" value="<%= i %>" <%= i === 5 ? 'checked' : '' %> required>
+            <label for="rate-<%= i %>" title="<%= i %> из 5">★</label>
+          <% } %>
+        </div>
+      </div>
+
+      <label class="review-compose-field">
+        <span class="review-compose-label">Комментарий</span>
+        <textarea name="comment" rows="4" placeholder="Что особенно понравилось…" required maxlength="600"></textarea>
+      </label>
+
+      <button class="btn btn-gold" type="submit">Оставить отзыв</button>
+    </form>
+
+    <% const allReviews = (typeof reviews !== 'undefined' && Array.isArray(reviews)) ? reviews : []; %>
+    <div class="review-showcase" id="review-showcase" data-total="<%= allReviews.length %>">
+      <div class="review-showcase-head">
+        <h2>Говорят гости</h2>
+        <div class="review-pager">
+          <button type="button" class="review-arrow" id="review-prev" aria-label="Предыдущий отзыв">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <span class="review-page-label" id="review-page-label">1 / <%= Math.max(allReviews.length, 1) %></span>
+          <button type="button" class="review-arrow" id="review-next" aria-label="Следующий отзыв">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4.5 16 12l-7.5 7.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="review-track" id="review-track">
+        <% if (!allReviews.length) { %>
+          <article class="review-card is-active">
+            <p class="review-card-text">Пока нет отзывов — станьте первым.</p>
+          </article>
+        <% } %>
+        <% allReviews.forEach((r, index) => { %>
+          <%
+            const when = formatDate(r.created_at);
+            const name = ((r.first_name || '') + ' ' + (r.last_name || '')).trim() || 'Гость';
+            const initials = ((r.first_name || 'Г').slice(0, 1) + (r.last_name || '').slice(0, 1)).toUpperCase();
+          %>
+          <article class="review-card<%= index === 0 ? ' is-active' : '' %>" data-index="<%= index %>">
+            <div class="review-card-top">
+              <div class="review-avatar" aria-hidden="true"><%= initials %></div>
+              <div>
+                <strong class="review-card-name"><%= name %></strong>
+                <div class="review-card-stars" aria-label="Оценка <%= r.rating %> из 5">
+                  <% for (let s = 1; s <= 5; s += 1) { %>
+                    <span class="<%= s <= Number(r.rating) ? 'is-on' : '' %>">★</span>
+                  <% } %>
+                </div>
+              </div>
+              <% if (when) { %><time class="review-card-date"><%= when %></time><% } %>
+            </div>
+            <p class="review-card-text"><%= r.comment || 'Без комментария' %></p>
+            <div class="review-card-actions">
+              <% if (r.sample || r.guest_id !== guestId) { %>
+                <form class="love" method="post" action="/reviews/<%= r.review_id %>/like">
+                  <input id="switch-<%= r.review_id %>" type="checkbox" <%= r.liked ? 'checked' : '' %>>
+                  <label class="love-heart" for="switch-<%= r.review_id %>" title="Нравится">
+                    <i class="left"></i>
+                    <i class="right"></i>
+                    <i class="bottom"></i>
+                    <div class="round"></div>
+                  </label>
+                  <span class="love-count"><%= r.likes || 0 %></span>
+                </form>
+              <% } else { %>
+                <span class="review-likes-static" title="Свой отзыв лайкать нельзя">♥ <%= r.likes || 0 %></span>
+              <% } %>
+              <% if (!r.sample && r.guest_id === guestId) { %>
+                <form method="post" action="/cabinet/reviews/<%= r.review_id %>/delete" onsubmit="return confirm('Удалить отзыв?')">
+                  <input type="hidden" name="return_to" value="reviews">
+                  <button class="btn btn-sm" type="submit">Удалить</button>
+                </form>
+              <% } %>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+
+  <% const mine = (typeof myReviews !== 'undefined' && Array.isArray(myReviews)) ? myReviews : []; %>
+  <div class="container my-reviews-section">
+    <div class="my-reviews-head">
+      <div>
+        <div class="section-label">Личное</div>
+        <h2>Мои отзывы</h2>
+        <p>Ваши оценки и комментарии — можно перечитать или удалить.</p>
+      </div>
+      <span class="my-reviews-count"><%= mine.length %></span>
+    </div>
+
+    <% if (!mine.length) { %>
+      <div class="my-reviews-empty">
+        <p>Пока пусто. Оставьте первый отзыв в форме выше — он появится здесь.</p>
+      </div>
+    <% } else { %>
+      <div class="my-reviews-rail">
+        <% mine.forEach((r) => { %>
+          <%
+            const when = formatDate(r.created_at);
+          %>
+          <article class="my-review-card">
+            <div class="my-review-card-top">
+              <div class="review-card-stars" aria-label="Оценка <%= r.rating %> из 5">
+                <% for (let s = 1; s <= 5; s += 1) { %>
+                  <span class="<%= s <= Number(r.rating) ? 'is-on' : '' %>">★</span>
+                <% } %>
+              </div>
+              <% if (when) { %><time><%= when %></time><% } %>
+            </div>
+            <p><%= r.comment || 'Без комментария' %></p>
+            <div class="my-review-card-foot">
+              <span class="review-likes-static">♥ <%= r.likes || 0 %></span>
+              <form method="post" action="/cabinet/reviews/<%= r.review_id %>/delete" onsubmit="return confirm('Удалить отзыв?')">
+                <input type="hidden" name="return_to" value="reviews">
+                <button class="btn btn-sm" type="submit">Удалить</button>
+              </form>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<style>
+.love {
+  position: relative;
+  width: 48px;
+  height: 44px;
+  margin: 0;
+}
+.love-count {
+  position: absolute;
+  left: calc(100% + 16px);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.85rem;
+  line-height: 1;
+}
+.love-heart:before, .love input { display: none; }
+.love-heart, .love-heart::after {
+  border-color: hsl(231deg 28% 86%);
+  border: 1px solid;
+  border-top-left-radius: 100px;
+  border-top-right-radius: 100px;
+  width: 10px;
+  height: 8px;
+  border-bottom: 0;
+}
+.round {
+  position: absolute;
+  z-index: 1;
+  width: 8px;
+  height: 8px;
+  background: hsl(0deg 0% 100%);
+  box-shadow: rgb(0 0 0 / 24%) 0px 0px 4px 0px;
+  border-radius: 100%;
+  left: 0px;
+  bottom: -1px;
+  transition: all .5s ease;
+  animation: check-animation2 .5s forwards;
+}
+.love input:checked + label .round {
+  transform: translate(0px, 0px);
+  animation: check-animation .5s forwards;
+  background-color: hsl(0deg 0% 100%);
+}
+@keyframes check-animation {
+  0% { transform: translate(0px, 0px); }
+  50% { transform: translate(0px, 7px); }
+  100% { transform: translate(7px, 7px); }
+}
+@keyframes check-animation2 {
+  0% { transform: translate(7px, 7px); }
+  50% { transform: translate(0px, 7px); }
+  100% { transform: translate(0px, 0px); }
+}
+.love-heart {
+  box-sizing: border-box;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-35%, -20%) rotate(-45deg) scale(2.1);
+  display: block;
+  border-color: hsl(231deg 28% 86%);
+  cursor: pointer;
+}
+.love input:checked + .love-heart,
+.love input:checked + .love-heart::after,
+.love input:checked + .love-heart .bottom {
+  border-color: hsl(28deg 38% 52%);
+  background: hsl(32deg 46% 70%);
+  box-shadow: inset 6px -5px 0 2px hsl(32deg 46% 70%);
+}
+.love-heart::after, .love-heart .bottom {
+  content: "";
+  display: block;
+  box-sizing: border-box;
+  position: absolute;
+  border-color: hsl(231deg 28% 86%);
+}
+.love-heart::after {
+  right: -9px;
+  transform: rotate(90deg);
+  top: 7px;
+}
+.love-heart .bottom {
+  width: 11px;
+  height: 11px;
+  border-left: 1px solid;
+  border-bottom: 1px solid;
+  border-color: hsl(231deg 28% 86%);
+  left: -1px;
+  top: 5px;
+  border-radius: 0px 0px 0px 5px;
+}
+</style>
+<script>
+  (function () {
+    const track = document.getElementById('review-track');
+    const cards = track ? [...track.querySelectorAll('.review-card')] : [];
+    const prev = document.getElementById('review-prev');
+    const next = document.getElementById('review-next');
+    const label = document.getElementById('review-page-label');
+    let index = 0;
+
+    function show(i) {
+      if (!cards.length) return;
+      index = (i + cards.length) % cards.length;
+      cards.forEach((card, n) => card.classList.toggle('is-active', n === index));
+      if (label) label.textContent = `${index + 1} / ${cards.length}`;
+    }
+
+    prev?.addEventListener('click', () => show(index - 1));
+    next?.addEventListener('click', () => show(index + 1));
+    document.addEventListener('keydown', (e) => {
+      if (!cards.length) return;
+      if (e.key === 'ArrowLeft') show(index - 1);
+      if (e.key === 'ArrowRight') show(index + 1);
+    });
+    show(0);
+
+    document.querySelectorAll('.love').forEach((form) => {
+      const input = form.querySelector('input');
+      const count = form.querySelector('.love-count');
+      let busy = false;
+      input.addEventListener('change', async () => {
+        if (busy) {
+          input.checked = !input.checked;
+          return;
+        }
+        busy = true;
+        const prev = Number(count?.textContent || 0);
+        if (count) count.textContent = String(Math.max(0, prev + (input.checked ? 1 : -1)));
+        try {
+          const res = await fetch(form.action, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json' }
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Не удалось отметить');
+          if (count && typeof data.likes === 'number') count.textContent = String(data.likes);
+          input.checked = Boolean(data.liked);
+        } catch (err) {
+          input.checked = !input.checked;
+          if (count) count.textContent = String(prev);
+        } finally {
+          busy = false;
+        }
+      });
+    });
+  })();
+</script>
+<%- include('../partials/footer') %>

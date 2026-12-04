@@ -1,0 +1,131 @@
+<%- include('./partials/shell-start') %>
+<%
+  const s = (typeof shift !== 'undefined' && shift) ? shift : { myFloors: [], byFloor: {}, todayTasks: [], team: [], weekPlan: [] };
+  const todayFloor = (s.myFloors && s.myFloors[0]) != null ? s.myFloors[0] : '—';
+%>
+<h1>Обслуживание</h1>
+<p class="muted">
+  Недельный график: сегодня <strong><%= s.weekdayLabel || '' %></strong> · этаж <strong><%= todayFloor %></strong>
+  <% if (s.tomorrowFloor != null) { %> · завтра этаж <strong><%= s.tomorrowFloor %></strong><% } %>.
+</p>
+
+<% if ((s.weekPlan || []).length) { %>
+  <div class="maid-week-plan">
+    <% s.weekPlan.forEach(d => { %>
+      <span class="maid-week-day <%= d.today ? 'is-today' : '' %>">
+        <em><%= d.label %></em>
+        <strong><%= d.floor != null ? d.floor : '—' %></strong>
+      </span>
+    <% }) %>
+  </div>
+<% } %>
+
+<% if ((s.team || []).length > 1) { %>
+  <div class="maid-shift-team">
+    <% s.team.forEach(t => { %>
+      <span class="maid-shift-chip <%= t.mine ? 'is-mine' : '' %>">
+        <%= t.name %>: сегодня этаж <%= (t.floors || [])[0] != null ? t.floors[0] : '—' %>
+      </span>
+    <% }) %>
+  </div>
+<% } %>
+
+<section class="maid-day-sheet">
+  <h2>Лист на сегодня · этаж <%= todayFloor %></h2>
+  <% if (!(s.todayTasks || []).length) { %>
+    <p class="muted" style="margin:0">На этаже <%= todayFloor %> сейчас нет номеров «требует уборки».</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>№</th><th>Задача</th><th></th></tr></thead>
+        <tbody>
+          <% (s.todayTasks || []).forEach(r => { %>
+            <tr>
+              <td><span class="room-num"><%= r.room_number %></span></td>
+              <td><%= r.task %></td>
+              <td>
+                <form method="post" action="/panel/maintenance/quick-clean">
+                  <input type="hidden" name="room_id" value="<%= r.room_id %>">
+                  <button class="btn btn-gold btn-sm" type="submit">Убрала</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<details class="maid-extra">
+  <summary>Дополнительно: заявка / расходник (только этаж <%= todayFloor %>)</summary>
+  <form method="post" action="/panel/maintenance" class="admin-form-card" style="max-width:440px;margin-top:0.75rem">
+    <label>
+      <span>Тип</span>
+      <select name="record_type" required>
+        <option value="уборка">уборка</option>
+        <option value="ежедневная_уборка">ежедневная уборка</option>
+        <option value="заявка_на_ремонт">заявка на ремонт</option>
+      </select>
+    </label>
+    <label>
+      <span>Номер</span>
+      <select name="room_id" required>
+        <% (rooms || []).forEach(r => { %>
+          <option value="<%= r.room_id %>"><%= r.room_number %><%= r.status === 'требует_уборки' ? ' — ждёт' : '' %></option>
+        <% }) %>
+      </select>
+    </label>
+    <label>
+      <span>Описание</span>
+      <input name="description" placeholder="Необязательно">
+    </label>
+    <label>
+      <span>Расходник</span>
+      <select name="item_id">
+        <option value="">Без расходников</option>
+        <% (items || []).forEach(i => { %>
+          <option value="<%= i.item_id %>"><%= i.name %> (<%= i.stock_quantity %>)</option>
+        <% }) %>
+      </select>
+    </label>
+    <label>
+      <span>Списать</span>
+      <input name="quantity_used" type="number" min="0" value="1">
+    </label>
+    <button class="btn btn-gold" type="submit">Сохранить</button>
+  </form>
+</details>
+
+<% if ((logs || []).length) { %>
+  <h2 style="font-size:1.2rem;margin:1.5rem 0 0.6rem">Журнал (этаж <%= todayFloor %>)</h2>
+  <%- include('../partials/fresh-legend') %>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Дата</th><th>Тип</th><th>Номер</th><th>Статус</th><th>Склад</th><th></th></tr></thead>
+      <tbody>
+        <% logs.forEach(l => { %>
+          <tr class="<%= freshRowClass(l.entry_date) %>">
+            <td><%= formatDateTime(l.entry_date) %></td>
+            <td><%= l.record_type %></td>
+            <td><%= l.room_number %></td>
+            <td><%= l.status %></td>
+            <td><%= l.item_name || '—' %><% if (l.quantity_used) { %> ×<%= l.quantity_used %><% } %></td>
+            <td>
+              <% if ((l.status === 'открыта' || l.status === 'в_работе') && l.record_type !== 'заявка_на_ремонт') { %>
+                <form method="post" action="/panel/maintenance/<%= l.log_id %>/complete">
+                  <button class="btn btn-gold btn-sm" type="submit">Готово</button>
+                </form>
+              <% } else if (l.status === 'открыта' && l.record_type === 'заявка_на_ремонт') { %>
+                <form method="post" action="/panel/maintenance/<%= l.log_id %>/complete">
+                  <button class="btn btn-sm" type="submit">Закрыть заявку</button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+<%- include('./partials/shell-end') %>

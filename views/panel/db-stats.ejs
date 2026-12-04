@@ -1,0 +1,35 @@
+<%- include('./partials/shell-start') %>
+<h1>БД и нагрузка</h1>
+<p class="muted">Показатели PostgreSQL: чтение, запись и активность запросов.</p>
+
+<div class="stat-grid mt-1">
+  <div class="stat"><span>Чтения с диска</span><strong><%= Number(dbStat.blks_read || 0).toLocaleString('ru-RU') %></strong></div>
+  <div class="stat"><span>Попадания в кэш</span><strong><%= Number(dbStat.blks_hit || 0).toLocaleString('ru-RU') %></strong></div>
+  <div class="stat"><span>Строк прочитано</span><strong><%= Number(dbStat.tup_fetched || 0).toLocaleString('ru-RU') %></strong></div>
+  <div class="stat"><span>Строк записано</span><strong><%= Number(dbStat.tup_inserted || 0).toLocaleString('ru-RU') %></strong></div>
+  <div class="stat"><span>Обновлено</span><strong><%= Number(dbStat.tup_updated || 0).toLocaleString('ru-RU') %></strong></div>
+  <div class="stat"><span>Удалено</span><strong><%= Number(dbStat.tup_deleted || 0).toLocaleString('ru-RU') %></strong></div>
+  <div class="stat"><span>Транзакций подтверждено</span><strong><%= Number(dbStat.xact_commit || 0).toLocaleString('ru-RU') %></strong></div>
+  <div class="stat"><span>Транзакций отменено</span><strong><%= Number(dbStat.xact_rollback || 0).toLocaleString('ru-RU') %></strong></div>
+  <div class="stat"><span>Размер БД</span><strong><%= dbSize %></strong></div>
+  <div class="stat"><span>Активных сессий</span><strong><%= activeSessions %></strong></div>
+  <div class="stat"><span>Время пробного запроса</span><strong><%= probeMs %> мс</strong></div>
+  <div class="stat"><span>Эффективность кэша</span><strong><%= cacheHitPct %>%</strong></div>
+</div>
+
+<h2 style="font-size:1.4rem;margin-top:1.6rem">Топ таблиц по размеру</h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Таблица</th><th>Размер</th><th>Живых строк (оценка)</th></tr></thead>
+    <tbody>
+      <% tables.forEach(t => { %>
+        <tr>
+          <td><%= t.relname %></td>
+          <td><%= t.size %></td>
+          <td><%= Number(t.n_live_tup || 0).toLocaleString('ru-RU') %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('./partials/shell-end') %>

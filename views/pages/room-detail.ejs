@@ -1,0 +1,36 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+
+<section class="page-hero">
+  <div class="container">
+    <div class="section-label">Номер <%= room.room_number %></div>
+    <h1><%= room.category_name %></h1>
+    <p class="section-lead"><%= room.description || room.category_desc || '' %></p>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="container welcome">
+    <div class="welcome-media">
+      <div class="shot" style="min-height:360px;background-image:url('<%= room.image_code ? '/media/' + room.image_code : '/media/category-deluxe' %>')"></div>
+    </div>
+    <div>
+      <div class="price" style="color:var(--gold-deep);letter-spacing:0.1em;text-transform:uppercase;font-size:0.85rem">
+        от <strong style="display:block;font-family:var(--serif);font-size:2.2rem;color:var(--ink);margin-top:0.25rem"><%= room.price_per_day ? Number(room.price_per_day).toLocaleString('ru-RU') : '—' %> ₽</strong> / сутки
+      </div>
+      <ul class="amenity-list">
+        <li>Статус номера: <%= room.status %></li>
+        <li>Категория: <%= room.category_name %></li>
+        <% if (room.description) { %><li><%= room.description %></li><% } %>
+      </ul>
+      <div class="mt-1" style="display:flex;gap:0.75rem;flex-wrap:wrap">
+        <% if (!['заблокирован','на_ремонте'].includes(room.status)) { %>
+          <a class="btn btn-gold" href="<%= guest ? '/book/' + room.room_id + (stayQuery || '') : '/booking' %>">Забронировать</a>
+        <% } %>
+        <a class="btn btn-dark" href="/rooms">Назад к списку</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

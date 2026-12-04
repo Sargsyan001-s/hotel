@@ -1,0 +1,51 @@
+<%- include('./partials/shell-start') %>
+<h1>Резервные копии</h1>
+<p class="muted">Микросервис: <%= backupService %></p>
+<form method="post" action="/panel/backups/create" style="margin:1rem 0;display:flex;gap:0.6rem;align-items:center;flex-wrap:wrap">
+  <select name="backup_type">
+    <option value="полная">полная</option>
+    <option value="дифференциальная">дифференциальная</option>
+    <option value="журнальная">журнальная</option>
+  </select>
+  <button class="btn btn-gold" type="submit">Создать копию</button>
+</form>
+<form method="post" action="/panel/backups/schedule" style="margin:0 0 1rem;display:flex;gap:0.8rem;align-items:center;flex-wrap:wrap">
+  <input type="hidden" name="enabled" value="<%= schedule && schedule.enabled ? '0' : '1' %>">
+  <button class="btn btn-gold" type="submit">
+    <%= schedule && schedule.enabled ? 'Выключить автокопию' : 'Автокопия через 4 дня' %>
+  </button>
+  <span class="muted">
+    <% if (!schedule || schedule.offline) { %>
+      Сервис копий не отвечает, время следующей копии неизвестно.
+    <% } else if (schedule.enabled && schedule.nextAtLabel) { %>
+      Следующая копия: <%= schedule.nextAtLabel %> (каждые <%= schedule.everyDays %> дня)
+    <% } else { %>
+      Автокопия выключена. После включения первая копия будет ровно через 4 дня.
+    <% } %>
+  </span>
+</form>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Дата</th><th>Тип</th><th>Статус</th><th>Размер</th><th>Путь</th><th>Кто</th><th></th></tr></thead>
+    <tbody>
+      <% backups.forEach(b => { %>
+        <tr>
+          <td><%= b.backup_date && b.backup_date.toLocaleString ? new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(b.backup_date) : (b.backup_date || '—') %></td>
+          <td><%= b.backup_type %></td>
+          <td><%= b.status %></td>
+          <td><%= b.file_size ? Number(b.file_size).toLocaleString('ru-RU') : '—' %></td>
+          <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis"><%= b.file_path || '—' %></td>
+          <td><%= b.login %></td>
+          <td>
+            <% if (b.status === 'успех' && b.file_path && String(b.file_path).endsWith('.sql')) { %>
+              <form method="post" action="/panel/backups/<%= b.backup_id %>/restore" onsubmit="return confirm('Восстановить БД из этой копии?')">
+                <button class="btn btn-sm" type="submit">Восстановить</button>
+              </form>
+            <% } else { %>—<% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('./partials/shell-end') %>
