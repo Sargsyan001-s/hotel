@@ -4,7 +4,7 @@
   "description": "Отель Life on Earth — сайт + PostgreSQL",
   "main": "server/index.js",
   "scripts": {
-    "start": "node server/index.js",
+    "start": "node scripts/start-cloud.js",
     "dev": "nodemon server/index.js",
     "backup-service": "node services/backup-service/index.js",
     "db:logic": "node scripts/apply-logic.js",
